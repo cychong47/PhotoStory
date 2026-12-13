@@ -19,7 +19,7 @@ enum PostIndexer {
         return results.sorted { $0.date > $1.date }
     }
 
-    private static func parse(fileURL: URL, content: String) -> PostSummary? {
+    static func parse(fileURL: URL, content: String) -> PostSummary? {
         let lines = content.components(separatedBy: "\n")
         guard lines.first?.trimmingCharacters(in: .whitespaces) == "---" else { return nil }
 

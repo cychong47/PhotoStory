@@ -99,12 +99,14 @@ struct PhotoCurationView: View {
     @EnvironmentObject var settings: AppSettings
     var onBack: () -> Void
     var onCreatePost: ((String, Date) -> Void)? = nil
+    var onEditPost: ((PostSummary, String) -> Void)? = nil
 
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     @State private var showChangeRangeConfirmation = false
     @State private var datePickerPresentation: DateRangePickerPresentation?
     @State private var exportProfileChoices: [BlogProfile] = []
     @State private var showExportProfilePicker = false
+    @State private var showExistingPostPicker = false
 
     var body: some View {
         ZStack {
@@ -159,12 +161,24 @@ struct PhotoCurationView: View {
                     .disabled(store.totalSelectedCount == 0 || store.isExporting)
                     .keyboardShortcut("n", modifiers: .command)
 
+                    Button { showExistingPostPicker = true } label: {
+                        Label("Add to Existing Post", systemImage: "doc.badge.plus")
+                    }
+                    .disabled(store.totalSelectedCount == 0 || store.isExporting)
+
                     SettingsGearButton()
                 }
             }
         }
         .sheet(isPresented: $store.isRenaming) {
             RenameSheet(store: store)
+        }
+        .sheet(isPresented: $showExistingPostPicker) {
+            ExistingPostPicker(contentPath: settings.contentPath, onCancel: { showExistingPostPicker = false }, onEdit: { post in
+                showExistingPostPicker = false
+                Task { await addSelection(to: post) }
+            })
+            .frame(minWidth: 600, minHeight: 400)
         }
         .sheet(isPresented: $showExportProfilePicker) {
             ExportProfilePickerSheet(
@@ -285,6 +299,15 @@ struct PhotoCurationView: View {
             onCreatePost(markdown, store.exportedPostDate ?? Date())
             store.exportedMarkdown = nil
         }
+    }
+
+    private func addSelection(to post: PostSummary) async {
+        await store.export(settings: settings)
+        guard let markdown = store.exportedMarkdown else { return }
+        let references = markdown.components(separatedBy: "\n").filter { $0.hasPrefix("![") }.joined(separator: "\n\n")
+        guard !references.isEmpty else { store.exportError = "No selected photos could be exported."; store.exportedMarkdown = nil; return }
+        store.exportedMarkdown = nil
+        onEditPost?(post, references)
     }
 
     private var ingestionOverlay: some View {

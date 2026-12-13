@@ -7,6 +7,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 ## Features
 
+- **Add photos to an existing post** — select photos in curation, choose a post, and open the editor with the new image links appended and existing metadata retained
 - **Companion CLI** — run `photostory` to retrieve the remote access code, inspect versions and browser sessions, and update either app from a remote shell while retaining remote-service settings
 - **Settings shortcuts and remote sharing** — open Settings from the main or curation toolbar, copy the iPad access code and Tailscale address, and serve the interface under `/photostory/`
 - **iPad remote curation** — access the running Mac app over Tailscale to browse photo events, select photos, and create and edit shared drafts
@@ -112,6 +113,10 @@ Drag photos from **Photos.app** or **Finder** and drop them onto the app window.
 - A progress bar is shown during import.
 
 ---
+
+### Add curated photos to an existing post
+
+In **Curate Photos**, select photos across one or more events, choose **Add to Existing Post**, select a post in the active blog, and click **Edit**. The editor opens the existing post with the selected photo links appended; its title, date, categories, and other existing frontmatter are preserved unless you edit them. Selected photos are exported before the editor opens.
 
 ### 3. Write the Post
 

@@ -1,6 +1,26 @@
 import Foundation
 
 enum MarkdownGenerator {
+    /// Preserve existing frontmatter verbatim except fields explicitly changed in the editor.
+    static func updatedExistingPost(original: String, fileURL: URL, post: PendingPost) -> String? {
+        guard let summary = PostIndexer.parse(fileURL: fileURL, content: original) else { return nil }
+        var lines = original.components(separatedBy: "\n")
+        guard let end = lines.indices.dropFirst().first(where: { lines[$0].trimmingCharacters(in: .whitespaces) == "---" }) else { return nil }
+        var header = Array(lines[1..<end])
+        func set(_ key: String, _ value: String) {
+            guard let index = header.firstIndex(where: { $0.hasPrefix(key + ":") }) else { header.append("\(key): \(value)"); return }
+            var next = index + 1
+            while next < header.count && (header[next].hasPrefix(" ") || header[next].hasPrefix("\t")) { next += 1 }
+            header.replaceSubrange(index..<next, with: ["\(key): \(value)"])
+        }
+        if post.title != summary.title { set("title", yamlScalar(post.title)) }
+        if post.postDate != (post.originalPostDate ?? summary.date) { set("date", dateFormatter.string(from: post.postDate)) }
+        if post.categories != summary.categories { set("categories", "[\(post.categories.map { yamlFlowScalar($0) }.joined(separator: ", "))]") }
+        if post.tags != summary.tags { set("tags", "[\(post.tags.map { yamlFlowScalar($0) }.joined(separator: ", "))]") }
+        if post.series != summary.series { set("series", post.series.isEmpty ? "[]" : "[\(yamlFlowScalar(post.series))]") }
+        lines = ["---"] + header + ["---", post.markdownBody]
+        return lines.joined(separator: "\n")
+    }
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd'T'HH:mm:ssXXXXX"

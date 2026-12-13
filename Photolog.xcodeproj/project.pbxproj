@@ -16,9 +16,11 @@
 		18C9E37F446405718ABEE4A9 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A9E95163A251F43C9FDACF8F /* Assets.xcassets */; };
 		18ECB2AFB99E50678FD319B4 /* MainWindowSizing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AF575DB11671B0E519BC568 /* MainWindowSizing.swift */; };
 		1BF58F258850F7D931BEECD3 /* HugoServerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D66DD383BFB1DF6D69917EC0 /* HugoServerManager.swift */; };
+		1C44F801C91C434DBDD1E9A6 /* ExistingPostPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = C95C2BA0933FD9841EDB904A /* ExistingPostPicker.swift */; };
 		21A0099820A924D314126F67 /* GitHubPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2D56F102BF7775E8874D16C /* GitHubPublisher.swift */; };
 		228062ED9DEB41AAC1F13CEF /* Vision.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A63C503CD4EE2587F9555E53 /* Vision.framework */; };
 		22AC3CD85F60DA59A947C2A2 /* PhotoBrowseHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF71346D188B030BE716C2AE /* PhotoBrowseHistoryStore.swift */; };
+		24CD831CF9E097B1796C35A7 /* ExistingPostPhotoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FA5B74D9A9FC59FB0D60DD4 /* ExistingPostPhotoTests.swift */; };
 		28F8B3EFCA2F42CBDC7ABC73 /* RemoteSessionTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AEEA8A10AA4B15DE4BA7503 /* RemoteSessionTrackerTests.swift */; };
 		294C66BB40843AB4581871F4 /* PostSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C57FBBB7E561FD6D0FEBDB9 /* PostSummary.swift */; };
 		2A4D9C4D72F8BCF7423350E2 /* PhotoCurationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EED8F85EEDCDE827BC9849EA /* PhotoCurationView.swift */; };
@@ -126,6 +128,7 @@
 		2AEEA8A10AA4B15DE4BA7503 /* RemoteSessionTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteSessionTrackerTests.swift; sourceTree = "<group>"; };
 		2AF1C70C0633BC507F18D1DF /* ImageIO.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ImageIO.framework; path = System/Library/Frameworks/ImageIO.framework; sourceTree = SDKROOT; };
 		2F0B77150D7667A2E400FF1B /* CurationExportTargetResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurationExportTargetResolver.swift; sourceTree = "<group>"; };
+		2FA5B74D9A9FC59FB0D60DD4 /* ExistingPostPhotoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExistingPostPhotoTests.swift; sourceTree = "<group>"; };
 		2FF94CF509FD2FD1670BF151 /* EventCluster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventCluster.swift; sourceTree = "<group>"; };
 		31982F92D82945B0C5F3144D /* RemoteWebPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteWebPage.swift; sourceTree = "<group>"; };
 		40F1438295A4EEC960427C30 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
@@ -177,6 +180,7 @@
 		C6C04C74A8EC1765D3AE115B /* CurationGeocoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurationGeocoder.swift; sourceTree = "<group>"; };
 		C7C49D9D3E58B8CD00F03BFC /* PostEditorWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostEditorWindowView.swift; sourceTree = "<group>"; };
 		C7F54A067B60BC3800BCA29B /* PostDraftStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostDraftStore.swift; sourceTree = "<group>"; };
+		C95C2BA0933FD9841EDB904A /* ExistingPostPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExistingPostPicker.swift; sourceTree = "<group>"; };
 		CC4E6884E05041E736292F05 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CEA803958ED0533AC0B58B80 /* RemoteCurationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteCurationServiceTests.swift; sourceTree = "<group>"; };
 		CEDE4B61DE96611382DE88F3 /* PhotoDateRangeFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDateRangeFilterTests.swift; sourceTree = "<group>"; };
@@ -269,6 +273,7 @@
 				9AA369F463FAB0A19EE183DD /* CurationGeocoderTests.swift */,
 				D74559F72800E703E8FA6432 /* CurationStoreTests.swift */,
 				7DA8013EC0B167B4D7A3490F /* EventClusterTests.swift */,
+				2FA5B74D9A9FC59FB0D60DD4 /* ExistingPostPhotoTests.swift */,
 				0007993B185ED3A7D2F186A5 /* MainWindowSizingTests.swift */,
 				4F7131FDF6D00C696F50C1A0 /* MetadataIngestionServiceTests.swift */,
 				204A794E1B31A7692BEA63EF /* PhotoBrowseHistoryStoreTests.swift */,
@@ -346,6 +351,7 @@
 			children = (
 				1C84621F2CDE7AFFB1B552AB /* DateRangePickerView.swift */,
 				F752EDDDD23A9A5AEF32F98A /* DropTargetView.swift */,
+				C95C2BA0933FD9841EDB904A /* ExistingPostPicker.swift */,
 				EED8F85EEDCDE827BC9849EA /* PhotoCurationView.swift */,
 				B342D008C3E49EFB58A457A6 /* PhotoStripView.swift */,
 				60965A441D6FD363B2D8ACC6 /* PostEditorView.swift */,
@@ -547,6 +553,7 @@
 				735018C258C8712391F96EE9 /* DateRangePickerView.swift in Sources */,
 				76BBD91EED7FBB16912BB5A4 /* DropTargetView.swift in Sources */,
 				DFD3B01DC92B7711D1D12418 /* EventCluster.swift in Sources */,
+				1C44F801C91C434DBDD1E9A6 /* ExistingPostPicker.swift in Sources */,
 				AA9A6B0CBA8A5241339A1189 /* FolioApp.swift in Sources */,
 				21A0099820A924D314126F67 /* GitHubPublisher.swift in Sources */,
 				357D77E228CF1CD6824DA597 /* GitRunner.swift in Sources */,
@@ -612,6 +619,7 @@
 				0C7E8E684F61DDD1C129FE55 /* CurationGeocoderTests.swift in Sources */,
 				3044A619690FB9D4BC97952A /* CurationStoreTests.swift in Sources */,
 				C14348A8DE8DC8100D7ADA76 /* EventClusterTests.swift in Sources */,
+				24CD831CF9E097B1796C35A7 /* ExistingPostPhotoTests.swift in Sources */,
 				C88EDA0E3D99D5140F72A0B5 /* MainWindowSizingTests.swift in Sources */,
 				8B191B9836B0D0A59DE87B5B /* MetadataIngestionServiceTests.swift in Sources */,
 				C64CBE72EE5EB20035D9152D /* PhotoBrowseHistoryStoreTests.swift in Sources */,

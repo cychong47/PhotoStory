@@ -716,8 +716,8 @@ class CurationStore: ObservableObject {
             let ext = originalExt == "heic" ? "jpg" : (originalExt.isEmpty ? "jpg" : originalExt)
             let baseName = (originalFilename as NSString).deletingPathExtension
                 .replacingOccurrences(of: " ", with: "_")
-            let filename = "\(baseName).\(ext)"
-            let destURL = base.appendingPathComponent(filename)
+            let destURL = Self.availableExportURL(in: base, baseName: baseName, ext: ext)
+            let filename = destURL.lastPathComponent
             let tempExt = originalExt.isEmpty ? ext : originalExt
             let tempURL = FileManager.default.temporaryDirectory
                 .appendingPathComponent(UUID().uuidString + "." + tempExt)
@@ -734,14 +734,24 @@ class CurationStore: ObservableObject {
             let ext = originalExt == "heic" ? "jpg" : (originalExt.isEmpty ? "jpg" : originalExt)
             let baseName = url.deletingPathExtension().lastPathComponent
                 .replacingOccurrences(of: " ", with: "_")
-            let filename = "\(baseName).\(ext)"
-            let destURL = base.appendingPathComponent(filename)
+            let destURL = Self.availableExportURL(in: base, baseName: baseName, ext: ext)
+            let filename = destURL.lastPathComponent
 
             try processImage(from: url, to: destURL, maxDim: maxDim, stripExif: stripExif)
             return filename
         }
 
         return nil
+    }
+
+    nonisolated static func availableExportURL(in directory: URL, baseName: String, ext: String) -> URL {
+        var suffix = 1
+        var destination = directory.appendingPathComponent("\(baseName).\(ext)")
+        while FileManager.default.fileExists(atPath: destination.path) {
+            suffix += 1
+            destination = directory.appendingPathComponent("\(baseName)-\(suffix).\(ext)")
+        }
+        return destination
     }
 
     private func processImage(from sourceURL: URL, to destURL: URL, maxDim: Int?, stripExif: Bool) throws {

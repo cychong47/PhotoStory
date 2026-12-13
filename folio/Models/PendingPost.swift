@@ -38,6 +38,8 @@ class PendingPost: ObservableObject {
     @Published var lastPublished: PublishedRecord? = nil
     /// Set when re-editing an existing post; save() will overwrite this URL directly.
     @Published var existingFileURL: URL? = nil
+    /// The date shown when an existing post was opened, including a fallback for missing dates.
+    var originalPostDate: Date? = nil
 
     var isEmpty: Bool { photos.isEmpty && title.isEmpty && slug.isEmpty && existingFileURL == nil }
 
@@ -54,6 +56,7 @@ class PendingPost: ObservableObject {
         series = ""
         dateOverride = nil
         existingFileURL = nil
+        originalPostDate = nil
         // lastPublished intentionally preserved so the user can still cancel
     }
 }

@@ -42,16 +42,20 @@ final class PostDraftStore: ObservableObject {
     }
 
     @discardableResult
-    func createDraft(from summary: PostSummary, photos: [ExportedPhoto]) -> UUID {
+    func createDraft(from summary: PostSummary, photos: [ExportedPhoto], appendedMarkdown: String = "") -> UUID {
         let draft = PendingPost()
         draft.photos = photos
         draft.title = summary.title
         draft.slug = summary.slug
         draft.dateOverride = summary.date
+        draft.originalPostDate = summary.date
         draft.categories = summary.categories
         draft.tags = summary.tags
         draft.series = summary.series
-        draft.markdownBody = summary.bodyText
+        let addition = appendedMarkdown.trimmingCharacters(in: .whitespacesAndNewlines)
+        var existing = summary.bodyText
+        while existing.last?.isNewline == true { existing.removeLast() }
+        draft.markdownBody = addition.isEmpty ? summary.bodyText : (existing.isEmpty ? addition : existing + "\n\n" + addition)
         draft.existingFileURL = summary.fileURL
         draft.lastPublished = nil
 
@@ -193,6 +197,7 @@ private struct PendingPostSnapshot: Codable {
     let series: String
     let dateOverride: Date?
     let existingFileURL: URL?
+    let originalPostDate: Date?
 
     init(post: PendingPost) {
         self.photos = post.photos
@@ -204,6 +209,7 @@ private struct PendingPostSnapshot: Codable {
         self.series = post.series
         self.dateOverride = post.dateOverride
         self.existingFileURL = post.existingFileURL
+        self.originalPostDate = post.originalPostDate
     }
 
     func pendingPost() -> PendingPost {
@@ -217,6 +223,7 @@ private struct PendingPostSnapshot: Codable {
         post.series = series
         post.dateOverride = dateOverride
         post.existingFileURL = existingFileURL
+        post.originalPostDate = originalPostDate
         post.lastPublished = nil
         return post
     }

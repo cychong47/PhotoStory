@@ -47,6 +47,12 @@ struct ContentView: View {
                         let photos = Self.resolvedPhotos(from: markdown, postDate: date, settings: settings)
                         let draftID = postDraftStore.createDraft(markdown: markdown, date: date, photos: photos)
                         openWindow(id: "post-editor", value: draftID)
+                    },
+                    onEditPost: { summary, markdown in
+                        let body = summary.bodyText + "\n" + markdown
+                        let photos = Self.resolvedPhotos(from: body, postDate: summary.date, settings: settings)
+                        let draftID = postDraftStore.createDraft(from: summary, photos: photos, appendedMarkdown: markdown)
+                        openWindow(id: "post-editor", value: draftID)
                     }
                 )
                 .environmentObject(settings)

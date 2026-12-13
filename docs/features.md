@@ -37,6 +37,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 
 ## Photo Curation
 
+- **Add photos to an existing post** — select photos from events, choose a post, and edit it with image links appended while preserving existing metadata
 - **iPad remote curation** — use a private Tailscale connection to browse events from the Mac Photos library, select photos, and create or edit shared post drafts
 - **Photo Curation Workspace** — open a vacation photo folder with `⌘K`; photos are auto-grouped into timed events using centroid-anchored spatio-temporal clustering (90-minute temporal gap, 500-metre movement from the event center, or 4-hour event span triggers a new event)
 - **Capture-local date filtering** — Photos-library date ranges prefer original/base asset resources and match the capture-local day shown in curation, using separated EXIF offsets, subsecond EXIF fields, inline EXIF offsets, GPS-derived timezones from PhotoKit or original metadata, manual UTC offsets for no-GPS/no-timezone Photos when selected, camera-local EXIF time when GPS is absent, or Photos' own date when EXIF is missing so previous-day and next-day timezone offsets do not leak into the selected day

@@ -1068,7 +1068,7 @@ struct PostEditorView: View {
             let imageURLs = isReEditing
                 ? []
                 : (try PhotoExporter.copyPendingToStatic(photos: pendingPost.photos, settings: settings))
-            let fullContent = MarkdownGenerator.frontmatter(
+            let generatedContent = MarkdownGenerator.frontmatter(
                 title: pendingPost.title,
                 date: date,
                 categories: pendingPost.categories,
@@ -1076,6 +1076,15 @@ struct PostEditorView: View {
                 series: pendingPost.series,
                 customFields: settings.activeProfile?.customFrontmatterFields ?? []
             ) + "\n" + pendingPost.markdownBody
+            let fullContent: String
+            if let existingURL = pendingPost.existingFileURL {
+                let original = try String(contentsOf: existingURL, encoding: .utf8)
+                guard let updated = MarkdownGenerator.updatedExistingPost(original: original, fileURL: existingURL, post: pendingPost) else {
+                    publishError = "Could not preserve the existing post's frontmatter."
+                    return false
+                }
+                fullContent = updated
+            } else { fullContent = generatedContent }
             let mdURL: URL
             if let existingURL = pendingPost.existingFileURL {
                 fileWatcher.ignoreNextChange()
