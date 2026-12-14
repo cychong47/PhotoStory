@@ -17,6 +17,12 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 <!-- AUTO-GENERATED below this line — edit HISTORY.md instead -->
 
+### v1.21.73
+
+- Add photos to existing posts — select photos in curation, choose a post, and edit it with new image links appended while preserving its metadata (closes #36)
+
+---
+
 ### v1.21.72
 
 - Release Notes link — open the GitHub Pages site at its renamed PhotoStory address
