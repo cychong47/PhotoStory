@@ -169,22 +169,25 @@ Choose a date range, scan, select photos from one or more events, and create a d
 
 ### Companion CLI
 
-Download and install the standalone CLI on the Mac, including over SSH:
+To use the CLI bundled with the installed app, add a link on the Mac, including over SSH:
 
 ```sh
 mkdir -p ~/.local/bin
-curl -fL https://github.com/cychong47/PhotoStory/releases/latest/download/photostory -o ~/.local/bin/photostory
-chmod +x ~/.local/bin/photostory
-test -e ~/.local/bin/photolog || ln -s photostory ~/.local/bin/photolog
+ln -s /Applications/Photolog.app/Contents/MacOS/photostory ~/.local/bin/photostory
 ```
 
-Add `~/.local/bin` to your shell's `PATH`, or use the full path. Existing `photolog` commands continue to work. The app release also includes the CLI at `Photolog.app/Contents/MacOS/photostory`; use a standalone copy for self-updates.
+Use the actual app bundle path if yours is different, for example `/Applications/PhotoStory.app/Contents/MacOS/photostory`. Add `~/.local/bin` to your shell's `PATH`, or use the full link path. If `~/.local/bin/photostory` already exists, move it to a backup first; `ln` does not replace it. The link points into the app, so updating the app updates the CLI it runs. If the app is moved or renamed, update the link.
 
-If you already have `~/.local/bin/photolog`, add the new command without replacing it:
+If an older CLI cannot update the app, download a fresh standalone copy to a separate path and use it to update the app:
 
 ```sh
-test -e ~/.local/bin/photostory || ln -s photolog ~/.local/bin/photostory
+mkdir -p ~/.local/bin
+curl -fL https://github.com/cychong47/PhotoStory/releases/latest/download/photostory -o ~/.local/bin/photostory-new
+chmod +x ~/.local/bin/photostory-new
+~/.local/bin/photostory-new update app
 ```
+
+After the app update, create the link above. A standalone CLI is also an option if it needs to be updated independently; `photostory update cli` requires a standalone copy and cannot update a CLI inside an app bundle, including through a symlink.
 
 ```sh
 photostory version       # CLI and running or installed app versions
@@ -192,7 +195,7 @@ photostory auth          # current remote access code
 photostory stats         # draft, scan, and session counts
 photostory sessions      # browser-tab sessions and estimated durations
 photostory update app    # download and replace the installed Mac app, then reopen it
-photostory update cli    # update the standalone CLI from the latest app release
+photostory update cli    # update a standalone CLI (not the bundled CLI)
 ```
 
 Run these commands as the same macOS user who runs Photo Story, including over SSH. The app must be updated and the Remote service started once from Settings before `auth`, `stats`, and `sessions` are available. When `photostory update app` detects an existing running remote service, it carries that enabled state forward. The app then remembers that the service was enabled and restarts it when it reopens. An older running version cannot supply its current code to the new CLI. The access code and runtime counters are kept in an owner-only local file while the service runs; no administrative endpoint is exposed on the web server. Do not share the code.
