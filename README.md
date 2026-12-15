@@ -7,6 +7,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 ## Features
 
+- **Screenshot OCR** — browse screenshots by date and convert selected images into Markdown notes using on-device Apple Vision
 - **Add photos to an existing post** — select photos in curation, choose a post, and open the editor with the new image links appended and existing metadata retained
 - **Companion CLI** — run `photostory` to retrieve the remote access code, inspect versions and browser sessions, and update either app from a remote shell while retaining remote-service settings
 - **Settings shortcuts and remote sharing** — open Settings from the main or curation toolbar, copy the iPad access code and Tailscale address, and serve the interface under `/photostory/`
@@ -166,6 +167,10 @@ rsync -av public/ user@server:/var/www/html/
 Keep Photo Story open on the Mac and grant it Photos access. In **Settings → Remote**, start the service and copy its access code. The service listens only on `127.0.0.1:8768`; copy and run the Tailscale setup command shown in Remote settings to make it available at `/photostory/` on your private tailnet. Refresh the address in Remote settings, copy it, and open it in a browser. Enter the access code, which changes whenever the service restarts.
 
 Choose a date range, scan, select photos from one or more events, and create a draft. Edit its title and Markdown on the iPad or resume it in the Mac app. Creating a draft exports its selected photos using the active blog profile; final post saving and publishing are performed in the Mac app. A single shared web curation session is supported. The page reports service loss after it loads; if the Mac service is stopped before the first visit, Safari displays its own connection error. To disable only this proxy, run `tailscale serve --https=443 --set-path=/photostory off`.
+
+### Screenshot OCR
+
+Choose **OCR Screenshots** on the main screen, navigate the date range, select screenshots, and click **Convert**. Each note is saved in the active blog's content folder as `OCR <original filename>.md`, and successfully converted screenshots are added to the Photos album **OCR**. Existing notes are never overwritten. Photos access is required, including iCloud access for screenshots stored in iCloud. Set the date window from one to twelve months in Settings → OCR; the arrows shift it by one month. Thumbnail size affects the display only. The built-in recognizer uses Apple Vision on-device; external OCR models are not implemented yet.
 
 ### Companion CLI
 

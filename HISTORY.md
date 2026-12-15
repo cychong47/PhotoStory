@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.74
+- Screenshot OCR — browse screenshots by date, convert selected images to Markdown notes, and add them to an OCR album (closes #37)
+
 ### v1.21.73
 - Add photos to existing posts — select photos in curation, choose a post, and edit it with new image links appended while preserving its metadata (closes #36)
 

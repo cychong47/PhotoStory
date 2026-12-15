@@ -5,6 +5,7 @@ struct WelcomeView: View {
     var isDragTargeted: Bool = false
     var hasCurationSession: Bool = false
     var onBrowse: (() -> Void)? = nil
+    var onOCR: (() -> Void)? = nil
     var onCurate: (() -> Void)? = nil
     var onResumeCuration: (() -> Void)? = nil
     var onResumeDraft: (() -> Void)? = nil
@@ -48,6 +49,13 @@ struct WelcomeView: View {
                         action: { onCurate?() }
                     )
                     .keyboardShortcut("k", modifiers: .command)
+
+                    WelcomeActionTile(
+                        title: "OCR Screenshots",
+                        subtitle: "Extract text",
+                        systemImage: "text.viewfinder",
+                        action: { onOCR?() }
+                    )
                 }
                 .frame(maxWidth: 660)
 
