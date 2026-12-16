@@ -7,6 +7,7 @@ struct ScreenshotOCRView: View {
     let onBack: () -> Void
     @EnvironmentObject private var settings: AppSettings
     @AppStorage("ocrWindowMonths") private var windowMonths = 1
+    @AppStorage("paddleOCRURL") private var paddleURL = "http://127.0.0.1:8080/layout-parsing"
     @State private var endDate = Date()
     @State private var assets: [PHAsset] = []
     @State private var selected: Set<String> = []
@@ -16,6 +17,8 @@ struct ScreenshotOCRView: View {
     @State private var busy = false
     @State private var message: String?
     @State private var generation = 0
+    @State private var comparisons: [OCRComparison] = []
+    @State private var showingComparison = false
 
     private var startDate: Date {
         Calendar.current.date(byAdding: .month, value: -max(1, min(windowMonths, 12)), to: endDate) ?? endDate
@@ -41,6 +44,7 @@ struct ScreenshotOCRView: View {
                 Image(systemName: "minus.magnifyingglass")
                 Slider(value: $thumbnailSize, in: 80...240).frame(width: 130)
                 Image(systemName: "plus.magnifyingglass")
+                Button("Compare Both") { Task { await compare() } }.disabled(selected.isEmpty || busy)
                 Button("Convert") { Task { await convert() } }
                     .disabled(selected.isEmpty || busy || model != "Apple Vision")
             }
@@ -62,7 +66,40 @@ struct ScreenshotOCRView: View {
         .onChange(of: model) { value in if value == "OCR Model" { showUnavailable = true } }
         .alert("Not implemented yet", isPresented: $showUnavailable) {
             Button("OK") { model = "Apple Vision" }
-        } message: { Text("External OCR models are not implemented yet.") }
+        } message: { Text("PaddleOCR conversion is not implemented. Use Compare Both to compare it with Apple Vision.") }
+        .sheet(isPresented: $showingComparison) {
+            VStack(alignment: .leading) {
+                HStack { Text("OCR Comparison").font(.title2); Spacer(); Button("Done") { showingComparison = false } }
+                ScrollView {
+                    ForEach(comparisons) { result in
+                        VStack(alignment: .leading) {
+                            Text(result.filename).font(.headline)
+                            HStack(alignment: .top) {
+                                comparisonColumn("Apple Vision", result.apple, result.appleSeconds)
+                                comparisonColumn("PaddleOCR-VL", result.paddle, result.paddleSeconds)
+                            }
+                        }.padding(.vertical, 8)
+                    }
+                }
+            }.padding(20).frame(minWidth: 800, minHeight: 500)
+        }
+    }
+
+    private func comparisonColumn(_ title: String, _ result: String, _ seconds: Double) -> some View {
+        VStack(alignment: .leading) {
+            Text("\(title) · \(String(format: "%.2f", seconds)) s").font(.headline)
+            Text(result.isEmpty ? "No text recognized." : result).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+        }.frame(maxWidth: .infinity, alignment: .topLeading).padding(8).background(Color.secondary.opacity(0.08))
+    }
+
+    @MainActor private func compare() async {
+        busy = true
+        comparisons = []
+        for asset in assets where selected.contains(asset.localIdentifier) {
+            comparisons.append(await ScreenshotOCRService.compare(asset, endpoint: paddleURL))
+        }
+        busy = false
+        showingComparison = true
     }
 
     private func move(_ months: Int) {

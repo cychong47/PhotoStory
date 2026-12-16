@@ -22,6 +22,7 @@ final class RemoteCurationService: ObservableObject {
     private var sessionTracker = RemoteSessionTracker()
     private var runtimeTimer: Timer?
     private var generation = UUID()
+    private var screenshots: [UUID: PHAsset] = [:]
 
     convenience init() {
         self.init(curation: CurationStore())
@@ -132,7 +133,48 @@ final class RemoteCurationService: ObservableObject {
         switch (request.method, request.path) {
         case ("GET", "/api/health"):
             recordSession(request)
-            reply(json(["status": "ok", "busy": busy]))
+            let months = UserDefaults.standard.integer(forKey: "ocrWindowMonths")
+            reply(json(["status": "ok", "busy": busy, "ocrMonths": max(1, min(months == 0 ? 1 : months, 12))]))
+        case ("POST", "/api/ocr/screenshots"):
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "yyyy-MM-dd"
+            formatter.isLenient = false
+            guard let a = input["start"] as? String, let b = input["end"] as? String,
+                  let start = formatter.date(from: a), let end = formatter.date(from: b), start <= end,
+                  [.authorized, .limited].contains(PHPhotoLibrary.authorizationStatus(for: .readWrite)) else {
+                reply(.text(400, "Invalid date range or Photos access unavailable")); return
+            }
+            let options = PHFetchOptions()
+            let exclusiveEnd = Calendar.current.date(byAdding: .day, value: 1, to: end) ?? end
+            options.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate < %@", start as NSDate, exclusiveEnd as NSDate)
+            options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+            let result = PHAsset.fetchAssets(with: .image, options: options)
+            screenshots.removeAll()
+            var items: [[String: String]] = []
+            result.enumerateObjects { asset, _, _ in
+                guard asset.mediaSubtypes.contains(.photoScreenshot) else { return }
+                let id = UUID()
+                self.screenshots[id] = asset
+                items.append(["id": id.uuidString, "filename": PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "Screenshot"])
+            }
+            reply(json(["photos": items, "months": max(1, min(UserDefaults.standard.integer(forKey: "ocrWindowMonths") == 0 ? 1 : UserDefaults.standard.integer(forKey: "ocrWindowMonths"), 12))]))
+        case ("POST", "/api/ocr/compare"):
+            guard let id = (input["id"] as? String).flatMap(UUID.init(uuidString:)), let asset = screenshots[id] else { reply(.text(404, "Screenshot not found; scan again")); return }
+            let endpoint = UserDefaults.standard.string(forKey: "paddleOCRURL") ?? "http://127.0.0.1:8080/layout-parsing"
+            let result = await ScreenshotOCRService.compare(asset, endpoint: endpoint)
+            reply(json(["filename": result.filename, "apple": result.apple, "paddle": result.paddle, "appleSeconds": result.appleSeconds, "paddleSeconds": result.paddleSeconds]))
+        case ("POST", "/api/ocr/convert"):
+            guard let id = (input["id"] as? String).flatMap(UUID.init(uuidString:)), let asset = screenshots[id], let settings, !settings.contentPath.isEmpty else { reply(.text(400, "Screenshot or content folder unavailable")); return }
+            do {
+                let (data, orientation) = try await ScreenshotOCRService.imageData(asset)
+                let text = try await ScreenshotOCRService.apple(data: data, orientation: orientation)
+                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ScreenshotOCRService.Error.message("No text recognized.") }
+                let name = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? asset.localIdentifier.replacingOccurrences(of: "/", with: "-")
+                try ScreenshotOCRDocument.write(text: text, filename: name, date: asset.creationDate ?? Date(), directory: URL(fileURLWithPath: settings.contentPath, isDirectory: true))
+                do { try await ScreenshotOCRService.addToAlbum([asset]); reply(json(["message": "Saved \(name) and added it to OCR album."])) }
+                catch { reply(json(["message": "Saved \(name), but could not add it to OCR album: \(error.localizedDescription)"])) }
+            } catch { reply(.text(400, error.localizedDescription)) }
         case ("GET", "/api/events"):
             let events: [[String: Any]] = curation.clusters.map { cluster in
                 ["id": cluster.id.uuidString, "name": cluster.name, "date": cluster.displayDateText(),
@@ -201,7 +243,17 @@ final class RemoteCurationService: ObservableObject {
                 reply(.init(status: 200, type: "application/json", body: data))
             }
         default:
-            if request.method == "GET", request.path.hasPrefix("/api/photo/"),
+            if request.method == "GET", request.path.hasPrefix("/api/ocr/photo/"),
+               let id = UUID(uuidString: String(request.path.dropFirst("/api/ocr/photo/".count))), let asset = screenshots[id] {
+                let options = PHImageRequestOptions()
+                options.isNetworkAccessAllowed = true
+                options.deliveryMode = .highQualityFormat
+                PHImageManager.default().requestImage(for: asset, targetSize: CGSize(width: 300, height: 300), contentMode: .aspectFill, options: options) { image, info in
+                    guard !(info?[PHImageResultIsDegradedKey] as? Bool ?? false) else { return }
+                    guard let tiff = image?.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff), let data = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.75]) else { reply(.text(404, "Thumbnail unavailable")); return }
+                    reply(.init(status: 200, type: "image/jpeg", body: data))
+                }
+            } else if request.method == "GET", request.path.hasPrefix("/api/photo/"),
                let id = UUID(uuidString: String(request.path.dropFirst("/api/photo/".count))),
                let asset = curation.clusters.flatMap(\.assets).first(where: { $0.id == id })?.phAsset {
                 let options = PHImageRequestOptions()

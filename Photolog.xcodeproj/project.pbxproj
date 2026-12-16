@@ -34,6 +34,7 @@
 		43E6A0615823DC48CC635BA1 /* UpdateArchiveExtractorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF7B99B25F706D1DF9C99422 /* UpdateArchiveExtractorTests.swift */; };
 		4633CA39366361670718AEB6 /* ScreenshotOCRTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92D5F805757870F59F1F8A6B /* ScreenshotOCRTests.swift */; };
 		4CCE1F0F5CBD05353075B169 /* CurationGeocoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6C04C74A8EC1765D3AE115B /* CurationGeocoder.swift */; };
+		4E6058F52D953F9BC3A150DD /* ScreenshotOCRService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6A0EFA0DA1D5F64B55ABC2B /* ScreenshotOCRService.swift */; };
 		5102569E855AA89B1256C116 /* WritingReviewServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9DE4AD45CC843C4E258D9E /* WritingReviewServiceTests.swift */; };
 		511763A4F5FF082983479A3A /* RemoteRuntimeState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49515AA26FB73E0C6C782FAB /* RemoteRuntimeState.swift */; };
 		51A3042D1D22B338BAD9FACE /* RemoteWebPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31982F92D82945B0C5F3144D /* RemoteWebPage.swift */; };
@@ -170,6 +171,7 @@
 		A39A66071BA21625E769F9F0 /* RemoteHTTPServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteHTTPServerTests.swift; sourceTree = "<group>"; };
 		A3B9104DCD621F058D193F5E /* MetadataIngestionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetadataIngestionService.swift; sourceTree = "<group>"; };
 		A63C503CD4EE2587F9555E53 /* Vision.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Vision.framework; path = System/Library/Frameworks/Vision.framework; sourceTree = SDKROOT; };
+		A6A0EFA0DA1D5F64B55ABC2B /* ScreenshotOCRService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotOCRService.swift; sourceTree = "<group>"; };
 		A9E95163A251F43C9FDACF8F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AC7D097A371C70C4CBC1E593 /* CategoryScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryScanner.swift; sourceTree = "<group>"; };
 		ACEACFB4C7B38277FE9527CE /* RemoteRuntimeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteRuntimeStore.swift; sourceTree = "<group>"; };
@@ -330,6 +332,7 @@
 				ACEACFB4C7B38277FE9527CE /* RemoteRuntimeStore.swift */,
 				F6321FEAFDF5744CF0F7393B /* RemoteSessionTracker.swift */,
 				31982F92D82945B0C5F3144D /* RemoteWebPage.swift */,
+				A6A0EFA0DA1D5F64B55ABC2B /* ScreenshotOCRService.swift */,
 				1439E6A443FD16ED4B98FBD5 /* SharedContainerService.swift */,
 				9B1971F8472C8DA3DB76B949 /* SlugGenerator.swift */,
 				BC910E20B75C3F0D1C90183D /* TailscaleServeAddress.swift */,
@@ -589,6 +592,7 @@
 				F608717988FC92CFD269280E /* RemoteRuntimeStore.swift in Sources */,
 				E97C3A8F7F0CF4A5BE9C38B2 /* RemoteSessionTracker.swift in Sources */,
 				51A3042D1D22B338BAD9FACE /* RemoteWebPage.swift in Sources */,
+				4E6058F52D953F9BC3A150DD /* ScreenshotOCRService.swift in Sources */,
 				887857C92850580C7DC6FFB6 /* ScreenshotOCRView.swift in Sources */,
 				7111BFDDEA80BD01172085D7 /* SettingsGearButton.swift in Sources */,
 				8ABE7F2912264DA34C23CF5F /* SettingsView.swift in Sources */,

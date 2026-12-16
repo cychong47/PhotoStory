@@ -2,6 +2,15 @@ import XCTest
 @testable import Photolog
 
 final class ScreenshotOCRTests: XCTestCase {
+    func testPaddleResponseParsesMarkdownAndReportsErrors() throws {
+        let valid = Data(##"{"errorCode":0,"result":{"layoutParsingResults":[{"markdown":{"text":"# Hello"}}]}}"##.utf8)
+        XCTAssertEqual(try ScreenshotOCRService.parse(valid), "# Hello")
+        let failure = Data(#"{"errorCode":400,"errorMsg":"Bad image"}"#.utf8)
+        XCTAssertThrowsError(try ScreenshotOCRService.parse(failure)) { error in
+            XCTAssertEqual(error.localizedDescription, "Bad image")
+        }
+    }
+
     func testWritesFrontmatterAndDoesNotOverwriteExistingNote() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

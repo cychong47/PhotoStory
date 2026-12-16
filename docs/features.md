@@ -9,6 +9,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 ## Screenshot OCR
 
 - Browse and select screenshots by date and convert them into Markdown notes with on-device Apple Vision; converted images are added to an OCR album.
+- Compare Apple Vision and a configured PaddleOCR-VL service side by side on Mac and web; browse and convert screenshots remotely.
 
 [← Release Notes](index)
 

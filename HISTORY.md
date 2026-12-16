@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.75
+- Screenshot OCR comparison — compare Apple Vision and PaddleOCR-VL results on Mac or web, and browse and convert screenshots remotely (closes #37)
+
 ### v1.21.74
 - Screenshot OCR — browse screenshots by date, convert selected images to Markdown notes, and add them to an OCR album (closes #37)
 
