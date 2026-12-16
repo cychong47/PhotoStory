@@ -21,6 +21,9 @@ struct SettingsView: View {
             AppearanceTab()
                 .tabItem { Label("Appearance", systemImage: "paintpalette") }
 
+            OCRSettingsTab()
+                .tabItem { Label("OCR", systemImage: "text.viewfinder") }
+
             RemoteAccessTab()
                 .tabItem { Label("Remote", systemImage: "ipad") }
 
@@ -28,6 +31,20 @@ struct SettingsView: View {
                 .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
         }
         .frame(width: 740, height: 560)
+    }
+}
+
+private struct OCRSettingsTab: View {
+    @AppStorage("ocrWindowMonths") private var months = 1
+    @AppStorage("paddleOCRURL") private var paddleURL = "http://127.0.0.1:8080/layout-parsing"
+
+    var body: some View {
+        Form {
+            Stepper("Screenshot window: \(months) month\(months == 1 ? "" : "s")", value: $months, in: 1...12)
+            TextField("PaddleOCR layout-parsing URL", text: $paddleURL)
+            Text("Comparison sends selected screenshots to this PaddleOCR-VL service.").foregroundStyle(.secondary)
+        }
+        .padding(24)
     }
 }
 

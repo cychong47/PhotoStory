@@ -8,13 +8,14 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 ## Features
 
 - **Web favicon** — the remote interface displays the Photo Story photo-book icon in browser tabs
+- **Screenshot OCR** — select screenshots, double-click to preview and zoom photos on Mac, review or save recognized text, and compare OCR engines
 - **Add photos to an existing post** — select photos in curation, choose a post, and open the editor with the new image links appended and existing metadata retained
 - **Companion CLI** — run `photostory` to retrieve the remote access code, inspect versions and browser sessions, and update either app from a remote shell while retaining remote-service settings
 - **Settings shortcuts and remote sharing** — open Settings from the main or curation toolbar, copy the iPad access code and Tailscale address, and serve the interface under `/photostory/`
 - **iPad remote curation** — access the running Mac app over Tailscale to browse photo events, select photos, and create and edit shared drafts
 
 - **Drag & drop from Photos.app or Finder** — uses `NSFilePromiseReceiver` to handle Photos.app drags
-- **Welcome action launcher** — the start window presents Drag Photos, New Post, Browse Posts, and Curate Photos as large icon tiles for faster first-step selection
+- **Welcome action launcher** — the start window presents five icon-and-label actions in a single row, including screenshot OCR
 - **Compact welcome window** — the start window opens shorter around the large action tiles while work modes keep a roomier editor-sized minimum
 - **Welcome window size restoration** — returning to or relaunching the welcome screen restores a compact size that still leaves room for the Photos access banner
 - **Photo Story branding** — app bundle, executable, CLI, settings identity, and release archive use the Photo Story name
@@ -167,6 +168,12 @@ rsync -av public/ user@server:/var/www/html/
 Keep Photo Story open on the Mac and grant it Photos access. In **Settings → Remote**, start the service and copy its access code. The service listens only on `127.0.0.1:8768`; copy and run the Tailscale setup command shown in Remote settings to make it available at `/photostory/` on your private tailnet. Refresh the address in Remote settings, copy it, and open it in a browser. Enter the access code, which changes whenever the service restarts.
 
 Choose a date range, scan, select photos from one or more events, and create a draft. Edit its title and Markdown on the iPad or resume it in the Mac app. Creating a draft exports its selected photos using the active blog profile; final post saving and publishing are performed in the Mac app. A single shared web curation session is supported. The page reports service loss after it loads; if the Mac service is stopped before the first visit, Safari displays its own connection error. To disable only this proxy, run `tailscale serve --https=443 --set-path=/photostory off`.
+
+### Screenshot OCR
+
+Choose **OCR Screenshots** on the main screen, navigate the date range, and select screenshots. On Mac, double-click a screenshot to view its full-resolution current image and use the zoom slider to read detail. Choose **Preview OCR** to review and edit the recognized text before saving, or **Save Without Preview** to write notes immediately. The web interface offers the same text-preview options; save each preview separately. Each note is saved in the active blog's content folder as `OCR <original filename>.md`, and successfully saved screenshots are added to the Photos album **OCR**. Previewing alone creates no files or album entries. Existing notes are never overwritten. Photos access is required, including iCloud access for screenshots stored in iCloud. Set the date window from one to twelve months in Settings → OCR; the arrows shift it by one month. Thumbnail size affects the display only.
+
+Use **Compare Both** to view the Apple Vision and PaddleOCR-VL results and elapsed times without saving notes or changing the album. Configure a running PaddleOCR-VL service's full `/layout-parsing` URL in Settings → OCR on the Mac (default `http://127.0.0.1:8080/layout-parsing`). The service must be installed and started separately; screenshots are sent to that endpoint. The web interface provides screenshot browsing, Apple Vision conversion, and comparison using the Mac's settings and service.
 
 ### Companion CLI
 

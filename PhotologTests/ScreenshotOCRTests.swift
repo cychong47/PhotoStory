@@ -1,0 +1,28 @@
+import XCTest
+@testable import Photolog
+
+final class ScreenshotOCRTests: XCTestCase {
+    func testPaddleResponseParsesMarkdownAndReportsErrors() throws {
+        let valid = Data(##"{"errorCode":0,"result":{"layoutParsingResults":[{"markdown":{"text":"# Hello"}}]}}"##.utf8)
+        XCTAssertEqual(try ScreenshotOCRService.parse(valid), "# Hello")
+        let failure = Data(#"{"errorCode":400,"errorMsg":"Bad image"}"#.utf8)
+        XCTAssertThrowsError(try ScreenshotOCRService.parse(failure)) { error in
+            XCTAssertEqual(error.localizedDescription, "Bad image")
+        }
+    }
+
+    func testWritesFrontmatterAndDoesNotOverwriteExistingNote() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        try ScreenshotOCRDocument.write(text: "Recognized text", filename: "IMG_001.PNG", date: date, directory: directory)
+        let url = directory.appendingPathComponent("OCR IMG_001.PNG.md")
+        let contents = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(contents.contains("tags: [\"ocr\"]\ncategories: [\"note\"]"))
+        XCTAssertTrue(contents.contains("created: 2023-11-"))
+        XCTAssertTrue(contents.hasSuffix("Recognized text\n"))
+        XCTAssertThrowsError(try ScreenshotOCRDocument.write(text: "Replacement", filename: "IMG_001.PNG", date: date, directory: directory))
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), contents)
+    }
+}

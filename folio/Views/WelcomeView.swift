@@ -5,6 +5,7 @@ struct WelcomeView: View {
     var isDragTargeted: Bool = false
     var hasCurationSession: Bool = false
     var onBrowse: (() -> Void)? = nil
+    var onOCR: (() -> Void)? = nil
     var onCurate: (() -> Void)? = nil
     var onResumeCuration: (() -> Void)? = nil
     var onResumeDraft: (() -> Void)? = nil
@@ -17,25 +18,29 @@ struct WelcomeView: View {
         ZStack {
             Theme.background.ignoresSafeArea()
 
-            VStack(spacing: 34) {
+            VStack(spacing: 18) {
                 Text("Photo Story")
                     .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(.primary)
 
-                LazyVGrid(columns: actionColumns, spacing: 18) {
+                LazyVGrid(columns: actionColumns, spacing: 10) {
                     DropActionTile(isTargeted: isDragTargeted)
 
                     WelcomeActionTile(
                         title: "New Post",
-                        subtitle: "Start writing",
                         systemImage: "square.and.pencil",
                         action: startTextPost
                     )
                     .keyboardShortcut("n", modifiers: .command)
 
                     WelcomeActionTile(
+                        title: "OCR Screenshots",
+                        systemImage: "text.viewfinder",
+                        action: { onOCR?() }
+                    )
+
+                    WelcomeActionTile(
                         title: "Browse Posts",
-                        subtitle: "Edit existing",
                         systemImage: "doc.text.magnifyingglass",
                         action: { onBrowse?() }
                     )
@@ -43,13 +48,13 @@ struct WelcomeView: View {
 
                     WelcomeActionTile(
                         title: "Curate Photos",
-                        subtitle: hasCurationSession ? "Load new range" : "Build events",
                         systemImage: "rectangle.stack.badge.person.crop",
                         action: { onCurate?() }
                     )
                     .keyboardShortcut("k", modifiers: .command)
+
                 }
-                .frame(maxWidth: 660)
+                .frame(maxWidth: 720)
 
                 if hasSecondaryActions {
                     HStack(spacing: 18) {
@@ -77,7 +82,7 @@ struct WelcomeView: View {
                 }
             }
             .padding(.horizontal, 40)
-            .padding(.bottom, 44)
+            .padding(.bottom, 30)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(
                 RoundedRectangle(cornerRadius: 20)
@@ -114,10 +119,7 @@ struct WelcomeView: View {
     }
 
     private var actionColumns: [GridItem] {
-        [
-            GridItem(.flexible(minimum: 140, maximum: 300), spacing: 18),
-            GridItem(.flexible(minimum: 140, maximum: 300), spacing: 18)
-        ]
+        Array(repeating: GridItem(.flexible(minimum: 100, maximum: 150), spacing: 10), count: 5)
     }
 
     private var hasSecondaryActions: Bool {
@@ -149,23 +151,18 @@ private struct DropActionTile: View {
     let isTargeted: Bool
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 6) {
             Image(systemName: isTargeted ? "tray.and.arrow.down.fill" : "photo.on.rectangle.angled")
-                .font(.system(size: 42, weight: .light))
+                .font(.system(size: 32, weight: .light))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(isTargeted ? Theme.accent : Color.secondary)
-                .frame(height: 48)
-            VStack(spacing: 3) {
-                Text(isTargeted ? "Drop Photos" : "Drag Photos")
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Text(isTargeted ? "Release to import" : "Drop anywhere")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
+                .frame(height: 36)
+            Text(isTargeted ? "Drop Photos" : "Drag Photos")
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(.primary)
         }
-        .frame(maxWidth: .infinity, minHeight: 150)
-        .padding(.horizontal, 18)
+        .frame(maxWidth: .infinity, minHeight: 116)
+        .padding(.horizontal, 10)
         .background(
             RoundedRectangle(cornerRadius: 10)
                 .fill(isTargeted ? Theme.accent.opacity(0.12) : Theme.card)
@@ -185,29 +182,25 @@ private struct DropActionTile: View {
 
 private struct WelcomeActionTile: View {
     let title: String
-    let subtitle: String
     let systemImage: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 12) {
+            VStack(spacing: 6) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 42, weight: .light))
+                    .font(.system(size: 32, weight: .light))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(Theme.accent)
-                    .frame(height: 48)
-                VStack(spacing: 3) {
-                    Text(title)
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
+                    .frame(height: 36)
+                Text(title)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
             }
-            .frame(maxWidth: .infinity, minHeight: 150)
-            .padding(.horizontal, 18)
+            .frame(maxWidth: .infinity, minHeight: 116)
+            .padding(.horizontal, 10)
             .background(Theme.card, in: RoundedRectangle(cornerRadius: 10))
             .overlay(
                 RoundedRectangle(cornerRadius: 10)

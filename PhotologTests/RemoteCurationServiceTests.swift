@@ -47,6 +47,13 @@ final class RemoteCurationServiceTests: XCTestCase {
         var request = URLRequest(url: url)
         let (_, unauthorized) = try await URLSession.shared.data(for: request)
         XCTAssertEqual((unauthorized as? HTTPURLResponse)?.statusCode, 401)
+        for path in ["preview", "save"] {
+            var ocr = URLRequest(url: URL(string: "http://127.0.0.1:18768/api/ocr/\(path)")!)
+            ocr.httpMethod = "POST"
+            ocr.httpBody = Data("{}".utf8)
+            let (_, response) = try await URLSession.shared.data(for: ocr)
+            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 401)
+        }
         request.setValue(service.accessCode, forHTTPHeaderField: "X-Photo-Story-Token")
         request.setValue(UUID().uuidString, forHTTPHeaderField: "X-Photo-Story-Session")
         let (data, authorized) = try await URLSession.shared.data(for: request)

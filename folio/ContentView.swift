@@ -11,6 +11,7 @@ struct ContentView: View {
     @State private var importCompleted: Int = 0
     @State private var browsing = false
     @State private var curating = false
+    @State private var screenshotOCR = false
     @State private var welcomeResizeTrigger = 0
     @State private var mainDraftID: UUID?
     @State private var datePickerPresentation: DateRangePickerPresentation?
@@ -18,7 +19,7 @@ struct ContentView: View {
 
     private var isImporting: Bool { importTotal > 0 }
     private var isWelcomeMode: Bool {
-        pendingPost.isEmpty && !browsing && !curating
+        pendingPost.isEmpty && !browsing && !curating && !screenshotOCR
     }
     private var minimumWindowHeight: CGFloat {
         isWelcomeMode ? MainWindowSizing.welcomeSize.height : 500
@@ -39,6 +40,8 @@ struct ContentView: View {
                         openWindow(id: "post-editor", value: draftID)
                     }
                 )
+            } else if screenshotOCR {
+                ScreenshotOCRView(onBack: { screenshotOCR = false })
             } else if curating {
                 PhotoCurationView(
                     store: curationStore,
@@ -61,6 +64,7 @@ struct ContentView: View {
                     isDragTargeted: isDragTargeted,
                     hasCurationSession: !curationStore.clusters.isEmpty,
                     onBrowse: { browsing = true },
+                    onOCR: { screenshotOCR = true },
                     onCurate: { openDatePicker() },
                     onResumeCuration: { curating = true },
                     onResumeDraft: { resumeLatestDraft() }
