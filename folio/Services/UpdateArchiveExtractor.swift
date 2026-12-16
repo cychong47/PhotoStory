@@ -38,8 +38,8 @@ enum UpdateArchiveExtractor {
             let message = String(data: detail, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines)
             throw Failure.extraction(message?.isEmpty == false ? message! : "invalid archive")
         }
-        let app = directory.appendingPathComponent("Photolog.app", isDirectory: true)
-        guard let bundle = Bundle(url: app), bundle.bundleIdentifier == "com.folio.app",
+        let app = directory.appendingPathComponent("PhotoStory.app", isDirectory: true)
+        guard let bundle = Bundle(url: app), bundle.bundleIdentifier == "com.photostory.app",
               let executable = bundle.executableURL,
               FileManager.default.isExecutableFile(atPath: executable.path) else { throw Failure.invalidApp }
         return app

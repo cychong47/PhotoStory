@@ -47,14 +47,13 @@ jobs:
 
       - name: Build companion CLI
         run: |
-          APP_PATH=$(find build -name "Photolog.app" -type d | head -1)
-          cp "$APP_PATH/Contents/MacOS/Photolog" /tmp/photolog-app-executable
+          APP_PATH=$(find build -name "PhotoStory.app" -type d | head -1)
+          cp "$APP_PATH/Contents/MacOS/PhotoStoryApp" /tmp/photolog-app-executable
           xcrun swiftc -swift-version 5 -target arm64-apple-macos13.0 Shared/RemoteRuntimeState.swift CLI/main.swift -o /tmp/photolog-arm64
           xcrun swiftc -swift-version 5 -target x86_64-apple-macos13.0 Shared/RemoteRuntimeState.swift CLI/main.swift -o /tmp/photolog-x86_64
           lipo -create /tmp/photolog-arm64 /tmp/photolog-x86_64 -output "$APP_PATH/Contents/MacOS/photostory"
-          ln -s photostory "$APP_PATH/Contents/MacOS/photolog-cli"
-          cmp /tmp/photolog-app-executable "$APP_PATH/Contents/MacOS/Photolog"
-          if cmp -s "$APP_PATH/Contents/MacOS/Photolog" "$APP_PATH/Contents/MacOS/photostory"; then
+          cmp /tmp/photolog-app-executable "$APP_PATH/Contents/MacOS/PhotoStoryApp"
+          if cmp -s "$APP_PATH/Contents/MacOS/PhotoStoryApp" "$APP_PATH/Contents/MacOS/photostory"; then
             echo "App and CLI executables must be distinct" >&2
             exit 1
           fi
@@ -62,7 +61,7 @@ jobs:
 
       - name: Sign app with entitlements
         run: |
-          APP_PATH=$(find build -name "Photolog.app" -type d | head -1)
+          APP_PATH=$(find build -name "PhotoStory.app" -type d | head -1)
           EXT="$APP_PATH/Contents/PlugIns/PhotologShareExtension.appex"
           # Sign nested bundles first, then the parent.
           # Embedding entitlements (especially photos-library) is required so
@@ -78,25 +77,22 @@ jobs:
 
       - name: Package app
         run: |
-          APP_PATH=$(find build -name "Photolog.app" -type d | head -1)
+          APP_PATH=$(find build -name "PhotoStory.app" -type d | head -1)
           echo "Found: $APP_PATH"
-          ditto -c -k --keepParent "$APP_PATH" Photolog.zip
+          ditto -c -k --keepParent "$APP_PATH" PhotoStory.zip
           cp "$APP_PATH/Contents/MacOS/photostory" photostory
-          cp photostory photolog-cli
           mkdir -p /tmp/photolog-release-check
-          ditto -x -k Photolog.zip /tmp/photolog-release-check
-          cmp "$APP_PATH/Contents/MacOS/Photolog" /tmp/photolog-release-check/Photolog.app/Contents/MacOS/Photolog
-          test -x /tmp/photolog-release-check/Photolog.app/Contents/MacOS/photolog-cli
-          test -x /tmp/photolog-release-check/Photolog.app/Contents/MacOS/photostory
-          codesign --verify --deep --strict /tmp/photolog-release-check/Photolog.app
+          ditto -x -k PhotoStory.zip /tmp/photolog-release-check
+          cmp "$APP_PATH/Contents/MacOS/PhotoStoryApp" /tmp/photolog-release-check/PhotoStory.app/Contents/MacOS/PhotoStoryApp
+          test -x /tmp/photolog-release-check/PhotoStory.app/Contents/MacOS/photostory
+          codesign --verify --deep --strict /tmp/photolog-release-check/PhotoStory.app
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Photolog-macOS
+          name: PhotoStory-macOS
           path: |
-            Photolog.zip
-            photolog-cli
+            PhotoStory.zip
             photostory
           retention-days: 30
 
@@ -107,9 +103,9 @@ jobs:
           VERSION=$(grep 'CFBundleShortVersionString' project.yml | head -1 | sed 's/.*"\(.*\)".*/\1/')
           TAG="v${VERSION}"
           if gh release view "$TAG" &>/dev/null; then
-            gh release upload "$TAG" Photolog.zip photolog-cli photostory --clobber
+            gh release upload "$TAG" PhotoStory.zip photostory --clobber
           else
-            gh release create "$TAG" Photolog.zip photolog-cli photostory \
+            gh release create "$TAG" PhotoStory.zip photostory \
               --title "Photo Story ${TAG}" \
               --notes "Release ${TAG}" \
               --latest

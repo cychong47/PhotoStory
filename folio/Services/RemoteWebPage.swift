@@ -1,8 +1,14 @@
 import Foundation
 
 enum RemoteWebPage {
-    static let html = #"""
-<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Photo Story</title>
+    static var html: String {
+        let favicon = Bundle.main.url(forResource: "PhotoStoryFavicon", withExtension: "png")
+            .flatMap { try? Data(contentsOf: $0) }?.base64EncodedString() ?? ""
+        return template.replacingOccurrences(of: "PHOTO_STORY_FAVICON_DATA", with: favicon)
+    }
+
+    private static let template = #"""
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="data:image/png;base64,PHOTO_STORY_FAVICON_DATA"><title>Photo Story</title>
 <style>body{font:17px -apple-system,sans-serif;background:#f6f5f2;color:#252520;margin:0}main{max-width:1000px;margin:auto;padding:18px}h1{font-size:28px}button,input,textarea{font:inherit;padding:10px;border:1px solid #aaa;border-radius:8px}button{background:#344e41;color:white;cursor:pointer}button:disabled{opacity:.5}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.panel{background:white;border-radius:14px;padding:16px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.photo{background:#eee;padding:4px;color:#222;position:relative}.photo.selected{outline:4px solid #3c7153}.photo img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:5px}.photo span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.error{color:#a12b2b}textarea{width:100%;min-height:250px;box-sizing:border-box}input[type=text]{box-sizing:border-box;max-width:100%}small{color:#555}</style></head><body><main>
 <h1>Photo Story</h1><p id="connection">Checking service…</p>
 <div class="panel" id="login"><label>Access code <input id="token" type="password" autocomplete="off"></label> <button id="connect">Connect</button><p><small>Find the access code in the Mac app’s Remote settings.</small></p></div>

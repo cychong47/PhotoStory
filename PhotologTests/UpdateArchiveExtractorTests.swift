@@ -5,15 +5,15 @@ final class UpdateArchiveExtractorTests: XCTestCase {
     func testExtractsValidMacAppArchive() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let app = directory.appendingPathComponent("Photolog.app/Contents")
+        let app = directory.appendingPathComponent("PhotoStory.app/Contents")
         let bin = app.appendingPathComponent("MacOS")
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
-        let plist: [String: Any] = ["CFBundleIdentifier": "com.folio.app", "CFBundleExecutable": "Photolog", "CFBundlePackageType": "APPL"]
+        let plist: [String: Any] = ["CFBundleIdentifier": "com.photostory.app", "CFBundleExecutable": "PhotoStoryApp", "CFBundlePackageType": "APPL"]
         let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
         try data.write(to: app.appendingPathComponent("Info.plist"))
-        let executable = bin.appendingPathComponent("Photolog")
+        let executable = bin.appendingPathComponent("PhotoStoryApp")
         FileManager.default.createFile(atPath: executable.path, contents: Data("test".utf8), attributes: [.posixPermissions: 0o755])
-        let archive = directory.appendingPathComponent("Photolog.zip")
+        let archive = directory.appendingPathComponent("PhotoStory.zip")
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
         task.arguments = ["-c", "-k", "--keepParent", app.deletingLastPathComponent().path, archive.path]
@@ -21,17 +21,17 @@ final class UpdateArchiveExtractorTests: XCTestCase {
         task.waitUntilExit()
         XCTAssertEqual(task.terminationStatus, 0)
         let extracted = try UpdateArchiveExtractor.extract(archive: archive, into: directory.appendingPathComponent("output"))
-        XCTAssertEqual(Bundle(url: extracted)?.bundleIdentifier, "com.folio.app")
+        XCTAssertEqual(Bundle(url: extracted)?.bundleIdentifier, "com.photostory.app")
     }
 
     func testRejectsInvalidDownloadAndInvalidArchive() throws {
-        let url = URL(string: "https://example.com/Photolog.zip")!
+        let url = URL(string: "https://example.com/PhotoStory.zip")!
         let response = HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!
         XCTAssertThrowsError(try UpdateArchiveExtractor.validate(response: response))
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let archive = directory.appendingPathComponent("Photolog.zip")
+        let archive = directory.appendingPathComponent("PhotoStory.zip")
         try Data("not an archive".utf8).write(to: archive)
         XCTAssertThrowsError(try UpdateArchiveExtractor.extract(archive: archive, into: directory.appendingPathComponent("output")))
     }

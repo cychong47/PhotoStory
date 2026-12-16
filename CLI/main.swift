@@ -24,7 +24,7 @@ func runtime() throws -> RemoteRuntimeState {
     guard let data = try? Data(contentsOf: url),
           let state = try? JSONDecoder().decode(RemoteRuntimeState.self, from: data),
           let app = NSRunningApplication(processIdentifier: pid_t(state.pid)),
-          app.bundleIdentifier == "com.folio.app", !app.isTerminated,
+          app.bundleIdentifier == "com.photostory.app", !app.isTerminated,
           app.bundleURL?.standardizedFileURL.path == URL(fileURLWithPath: state.appPath).standardizedFileURL.path,
           app.launchDate.map({ abs($0.timeIntervalSince(state.serviceStartedAt)) < 86400 * 365 && $0 <= state.serviceStartedAt }) ?? false,
           !state.accessCode.isEmpty else {
@@ -77,11 +77,11 @@ func downloadRelease() throws -> (URL, URL) {
         list.waitUntilExit()
         guard list.terminationStatus == 0, let names = String(data: listing, encoding: .utf8),
               !names.isEmpty, names.split(separator: "\n").allSatisfy({ name in
-                  (name.hasPrefix("Photolog.app/") || name == "__MACOSX/" || name.hasPrefix("__MACOSX/Photolog.app/")) && !name.split(separator: "/").contains("..")
+                  (name.hasPrefix("PhotoStory.app/") || name == "__MACOSX/" || name.hasPrefix("__MACOSX/PhotoStory.app/")) && !name.split(separator: "/").contains("..")
               }) else { throw CLIError.message("Unsafe or invalid release archive.") }
         try run("/usr/bin/ditto", ["-x", "-k", zip.path, directory.path])
-        let app = directory.appendingPathComponent("Photolog.app")
-        guard let bundle = Bundle(url: app), bundle.bundleIdentifier == "com.folio.app",
+        let app = directory.appendingPathComponent("PhotoStory.app")
+        guard let bundle = Bundle(url: app), bundle.bundleIdentifier == "com.photostory.app",
               bundle.infoDictionary?["CFBundleShortVersionString"] is String else {
             throw CLIError.message("Downloaded app has an unexpected identity.")
         }
@@ -102,15 +102,15 @@ func isOfficialReleaseURL(_ url: URL) -> Bool {
 func fetchOfficialArchive(to zip: URL) throws {
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/cychong47/PhotoStory/releases/latest")!)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("Photolog-CLI", forHTTPHeaderField: "User-Agent")
+        request.setValue("PhotoStory-CLI", forHTTPHeaderField: "User-Agent")
         let (metadata, response) = try synchronousRequest(request)
         guard response.statusCode == 200,
               let object = try JSONSerialization.jsonObject(with: metadata) as? [String: Any],
               let assets = object["assets"] as? [[String: Any]],
-              let asset = assets.first(where: { $0["name"] as? String == "Photolog.zip" }),
+              let asset = assets.first(where: { $0["name"] as? String == "PhotoStory.zip" }),
               let address = asset["browser_download_url"] as? String,
               let url = URL(string: address), isOfficialReleaseURL(url) else {
-            throw CLIError.message("Could not find the official Photolog.zip release.")
+            throw CLIError.message("Could not find the official PhotoStory.zip release.")
         }
         let (archive, downloadResponse) = try synchronousRequest(URLRequest(url: url))
         guard downloadResponse.statusCode == 200 else { throw CLIError.message("Release download failed.") }
@@ -155,14 +155,15 @@ func waitForExit(_ applications: [NSRunningApplication], timeout: TimeInterval =
 
 func installedAppURL() throws -> URL {
     if let state = try? runtime() { return URL(fileURLWithPath: state.appPath) }
-    let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.folio.app")
+    let running = (NSRunningApplication.runningApplications(withBundleIdentifier: "com.photostory.app") + NSRunningApplication.runningApplications(withBundleIdentifier: "com.folio.app"))
         .filter { !$0.isTerminated }.compactMap(\.bundleURL)
     let paths = Set(running.map { $0.standardizedFileURL.path })
     guard paths.count <= 1 else {
         throw CLIError.message("Multiple Photo Story app installations are running; quit the extra instance before updating.")
     }
-    return running.first ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.folio.app")
-        ?? URL(fileURLWithPath: "/Applications/Photolog.app")
+    return running.first ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.photostory.app")
+        ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.folio.app")
+        ?? URL(fileURLWithPath: "/Applications/PhotoStory.app")
 }
 
 func update(_ kind: String) throws {
@@ -172,6 +173,7 @@ func update(_ kind: String) throws {
     let fm = FileManager.default
     let destination: URL
     let source: URL
+    var installed: URL?
     #if CLI_TESTING
     let testAppPath = ProcessInfo.processInfo.environment["PHOTOLOG_TEST_INSTALLED_APP"]
     #else
@@ -179,12 +181,15 @@ func update(_ kind: String) throws {
     #endif
     if kind == "app" {
         source = app
-        if let testAppPath { destination = URL(fileURLWithPath: testAppPath) }
-        else { destination = try installedAppURL() }
-        guard destination.pathExtension == "app", Bundle(url: destination)?.bundleIdentifier == "com.folio.app" else {
+        let current = try testAppPath.map { URL(fileURLWithPath: $0) } ?? installedAppURL()
+        installed = current
+        let identity = Bundle(url: current)?.bundleIdentifier
+        guard current.pathExtension == "app", ["com.photostory.app", "com.folio.app"].contains(identity ?? "") else {
             throw CLIError.message("Installed Photo Story app not found.")
         }
-        if let current = Bundle(url: destination)?.infoDictionary?["CFBundleShortVersionString"] as? String,
+        destination = identity == "com.folio.app" ? current.deletingLastPathComponent().appendingPathComponent("PhotoStory.app") : current
+        guard destination == current || !fm.fileExists(atPath: destination.path) else { throw CLIError.message("PhotoStory.app already exists; resolve the duplicate installations before updating.") }
+        if let current = Bundle(url: current)?.infoDictionary?["CFBundleShortVersionString"] as? String,
            let available = Bundle(url: app)?.infoDictionary?["CFBundleShortVersionString"] as? String,
            available.compare(current, options: .numeric) != .orderedDescending {
             print("Mac app is already up to date (\(current)).")
@@ -192,8 +197,7 @@ func update(_ kind: String) throws {
         }
     } else {
         let currentCLI = app.appendingPathComponent("Contents/MacOS/photostory")
-        let legacyCLI = app.appendingPathComponent("Contents/MacOS/photolog-cli")
-        source = fm.isExecutableFile(atPath: currentCLI.path) ? currentCLI : legacyCLI
+        source = currentCLI
         destination = try executableURL()
         guard !destination.path.contains(".app/"), fm.isExecutableFile(atPath: source.path) else {
             throw CLIError.message("Install a standalone CLI copy before self-updating, and use a release containing the CLI.")
@@ -206,22 +210,22 @@ func update(_ kind: String) throws {
     try fm.copyItem(at: source, to: staged)
     if kind == "app" && testAppPath == nil {
         if remoteServiceIsRunning() {
-            CFPreferencesSetAppValue("remoteServiceEnabled" as CFString, kCFBooleanTrue, "com.folio.app" as CFString)
-            guard CFPreferencesAppSynchronize("com.folio.app" as CFString) else {
+            CFPreferencesSetAppValue("remoteServiceEnabled" as CFString, kCFBooleanTrue, "com.photostory.app" as CFString)
+            guard CFPreferencesAppSynchronize("com.photostory.app" as CFString) else {
                 throw CLIError.message("Could not preserve remote service settings; update cancelled.")
             }
         }
-        let running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.folio.app")
-            .filter { $0.bundleURL?.standardizedFileURL == destination.standardizedFileURL }
+        let running = (NSRunningApplication.runningApplications(withBundleIdentifier: "com.photostory.app") + NSRunningApplication.runningApplications(withBundleIdentifier: "com.folio.app"))
+            .filter { $0.bundleURL?.standardizedFileURL == installed?.standardizedFileURL }
         for application in running {
             guard application.terminate() else { throw CLIError.message("Could not quit the Mac app.") }
         }
         guard waitForExit(running) else { throw CLIError.message("Mac app did not quit; update cancelled. Check for an open dialog on the Mac.") }
     }
     do {
-        try fm.moveItem(at: destination, to: backup)
+        try fm.moveItem(at: installed ?? destination, to: backup)
     } catch {
-        if kind == "app" && testAppPath == nil { _ = NSWorkspace.shared.open(destination) }
+        if kind == "app" && testAppPath == nil { _ = NSWorkspace.shared.open(installed ?? destination) }
         throw error
     }
     do {
@@ -235,7 +239,7 @@ func update(_ kind: String) throws {
             guard NSWorkspace.shared.open(destination) else { throw CLIError.message("Could not reopen the updated app.") }
             var running = false
             for _ in 0..<150 {
-                running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.folio.app")
+                running = NSRunningApplication.runningApplications(withBundleIdentifier: "com.photostory.app")
                     .contains { !$0.isTerminated && $0.bundleURL?.standardizedFileURL == destination.standardizedFileURL }
                 if running { break }
                 Thread.sleep(forTimeInterval: 0.1)
@@ -244,24 +248,13 @@ func update(_ kind: String) throws {
         }
     } catch {
         try? fm.removeItem(at: destination)
-        do { try fm.moveItem(at: backup, to: destination) }
+        do { try fm.moveItem(at: backup, to: installed ?? destination) }
         catch { throw CLIError.message("Update failed and rollback failed. The original is at \(backup.path).") }
-        if kind == "app" && testAppPath == nil { _ = NSWorkspace.shared.open(destination) }
+        if kind == "app" && testAppPath == nil { _ = NSWorkspace.shared.open(installed ?? destination) }
         throw error
     }
     if (try? fm.removeItem(at: backup)) == nil {
         FileHandle.standardError.write(Data("Previous version retained at \(backup.path)\n".utf8))
-    }
-    if kind == "cli" {
-        let aliasName = destination.lastPathComponent == "photolog" ? "photostory" :
-            (destination.lastPathComponent == "photostory" ? "photolog" : nil)
-        if let aliasName {
-            let alias = parent.appendingPathComponent(aliasName)
-            if !fm.fileExists(atPath: alias.path), (try? fm.destinationOfSymbolicLink(atPath: alias.path)) == nil {
-                do { try fm.createSymbolicLink(atPath: alias.path, withDestinationPath: destination.lastPathComponent) }
-                catch { FileHandle.standardError.write(Data("Could not create \(aliasName) alias: \(error.localizedDescription)\n".utf8)) }
-            }
-        }
     }
     print("Updated \(kind): \(destination.path)")
 }
@@ -278,8 +271,8 @@ do {
     case "version", "--version":
         print("CLI: \(cliVersion)")
         if let state = try? runtime() { print("Running app: \(state.appVersion) (\(state.appPath))") }
-        else if let url = NSRunningApplication.runningApplications(withBundleIdentifier: "com.folio.app").first?.bundleURL
-                ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.folio.app"),
+        else if let url = NSRunningApplication.runningApplications(withBundleIdentifier: "com.photostory.app").first?.bundleURL
+                ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.photostory.app"),
                 let version = Bundle(url: url)?.infoDictionary?["CFBundleShortVersionString"] as? String {
             print("Installed app: \(version) (\(url.path))")
         } else { print("Mac app: unavailable") }

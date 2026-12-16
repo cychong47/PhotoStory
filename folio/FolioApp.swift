@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct FolioApp: App {
+    init() { IdentityMigration.perform() }
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var settings = AppSettings()
     @StateObject private var pendingPost = PendingPost()

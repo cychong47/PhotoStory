@@ -4,6 +4,15 @@
 
 ## Released
 
+### v1.21.76
+- Web favicon — show the transparent Photo Story photo-book icon in the remote interface (closes #39)
+
+### v1.21.75
+- App packaging — keep the PhotoStory app and CLI executables distinct on case-insensitive filesystems (closes #38)
+
+### v1.21.74
+- Rename the app and release artifacts to PhotoStory — migrate existing preferences and drafts and use the new app identity (closes #38)
+
 ### v1.21.73
 - Add photos to existing posts — select photos in curation, choose a post, and edit it with new image links appended while preserving its metadata (closes #36)
 

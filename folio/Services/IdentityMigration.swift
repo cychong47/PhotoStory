@@ -1,0 +1,39 @@
+import Foundation
+
+enum IdentityMigration {
+    static func perform() {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: "photoStoryIdentityMigrated") else { return }
+        if let old = defaults.persistentDomain(forName: "com.folio.app") { copyDefaults(old, to: defaults) }
+        if let old = UserDefaults(suiteName: "group.com.folio.app")?.persistentDomain(forName: "group.com.folio.app"),
+           let target = UserDefaults(suiteName: Constants.appGroupID) {
+            copyDefaults(old, to: target)
+        }
+        let fm = FileManager.default
+        if let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            let old = support.appendingPathComponent("Photolog/post-drafts.json")
+            let target = support.appendingPathComponent("PhotoStory/post-drafts.json")
+            if fm.fileExists(atPath: old.path), !fm.fileExists(atPath: target.path) {
+                do {
+                    try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try fm.copyItem(at: old, to: target)
+                } catch { NSLog("Photo Story draft migration failed: %@", error.localizedDescription); return }
+            }
+        }
+        if let old = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.com.folio.app"),
+           let target = fm.containerURL(forSecurityApplicationGroupIdentifier: Constants.appGroupID) {
+            for name in ["pending", "pending.json"] {
+                let source = old.appendingPathComponent(name), destination = target.appendingPathComponent(name)
+                if fm.fileExists(atPath: source.path), !fm.fileExists(atPath: destination.path) {
+                    do { try fm.copyItem(at: source, to: destination) }
+                    catch { NSLog("Photo Story pending import migration failed: %@", error.localizedDescription); return }
+                }
+            }
+        }
+        defaults.set(true, forKey: "photoStoryIdentityMigrated")
+    }
+
+    static func copyDefaults(_ source: [String: Any], to target: UserDefaults) {
+        for (key, value) in source where target.object(forKey: key) == nil { target.set(value, forKey: key) }
+    }
+}

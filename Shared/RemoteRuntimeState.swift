@@ -23,7 +23,7 @@ struct RemoteRuntimeState: Codable {
     static let inactivitySeconds: TimeInterval = 45
     static var defaultDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Photolog/remote-cli", isDirectory: true)
+            .appendingPathComponent("PhotoStory/remote-cli", isDirectory: true)
     }
     static var defaultURL: URL { defaultDirectory.appendingPathComponent("state.json") }
 }

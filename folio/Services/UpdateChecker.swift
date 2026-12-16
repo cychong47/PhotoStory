@@ -100,7 +100,7 @@ final class UpdateChecker: ObservableObject {
                 return
             }
             let assets = json["assets"] as? [[String: Any]] ?? []
-            let zipAsset = assets.first { ($0["name"] as? String) == "Photolog.zip" }
+            let zipAsset = assets.first { ($0["name"] as? String) == "PhotoStory.zip" }
             let downloadURL = zipAsset?["browser_download_url"] as? String ?? ""
 
             let remoteVersion = tagName.hasPrefix("v") ? String(tagName.dropFirst()) : tagName
@@ -127,7 +127,7 @@ final class UpdateChecker: ObservableObject {
             let staging = FileManager.default.temporaryDirectory
                 .appendingPathComponent("PhotologUpdate-\(UUID().uuidString)", isDirectory: true)
             try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
-            let archive = staging.appendingPathComponent("Photolog.zip")
+            let archive = staging.appendingPathComponent("PhotoStory.zip")
             do {
                 try FileManager.default.copyItem(at: downloadURL, to: archive)
                 let app = try await Task.detached {

@@ -7,6 +7,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 ## Features
 
+- **Web favicon** — the remote interface displays the Photo Story photo-book icon in browser tabs
 - **Add photos to an existing post** — select photos in curation, choose a post, and open the editor with the new image links appended and existing metadata retained
 - **Companion CLI** — run `photostory` to retrieve the remote access code, inspect versions and browser sessions, and update either app from a remote shell while retaining remote-service settings
 - **Settings shortcuts and remote sharing** — open Settings from the main or curation toolbar, copy the iPad access code and Tailscale address, and serve the interface under `/photostory/`
@@ -16,7 +17,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 - **Welcome action launcher** — the start window presents Drag Photos, New Post, Browse Posts, and Curate Photos as large icon tiles for faster first-step selection
 - **Compact welcome window** — the start window opens shorter around the large action tiles while work modes keep a roomier editor-sized minimum
 - **Welcome window size restoration** — returning to or relaunching the welcome screen restores a compact size that still leaves room for the Photos access banner
-- **Photo Story branding** — consistent app and CLI names with compatibility for existing Photolog installations
+- **Photo Story branding** — app bundle, executable, CLI, settings identity, and release archive use the Photo Story name
 - **Video file support** — drag `.mp4`, `.mov`, or `.webm` files from Finder; inserts a Hugo `{{< video >}}` shortcode and copies the file to the static directory on save
 - **EXIF date prefix** — filenames derived from `DateTimeOriginal` (e.g. `2026-03-05-IMG_1234.jpg`)
 - **EXIF timezone preservation** — photo curation and drag-and-drop import share the same EXIF parser for separated offsets, subsecond fields, and inline timezone offsets; curation prefers original/base Photos resources, shows selected-event timestamp and date-filter diagnostics, uses original metadata GPS as a fallback when PhotoKit omits location, trusts camera-local EXIF time when GPS is absent, supports a manual UTC offset for no-GPS/no-timezone Photos, and falls back to Photos' own date only when EXIF is missing or GPS-assumed EXIF conflicts with Photos
@@ -173,10 +174,10 @@ To use the CLI bundled with the installed app, add a link on the Mac, including 
 
 ```sh
 mkdir -p ~/.local/bin
-ln -s /Applications/Photolog.app/Contents/MacOS/photostory ~/.local/bin/photostory
+ln -s /Applications/PhotoStory.app/Contents/MacOS/photostory ~/.local/bin/photostory
 ```
 
-Use the actual app bundle path if yours is different, for example `/Applications/PhotoStory.app/Contents/MacOS/photostory`. Add `~/.local/bin` to your shell's `PATH`, or use the full link path. If `~/.local/bin/photostory` already exists, move it to a backup first; `ln` does not replace it. The link points into the app, so updating the app updates the CLI it runs. If the app is moved or renamed, update the link.
+Use the actual app bundle path if yours is different. Add `~/.local/bin` to your shell's `PATH`, or use the full link path. If `~/.local/bin/photostory` already exists, move it to a backup first; `ln` does not replace it. The link points into the app, so updating the app updates the CLI it runs. If the app is moved or renamed, update the link.
 
 If an older CLI cannot update the app, download a fresh standalone copy to a separate path and use it to update the app:
 
@@ -187,7 +188,7 @@ chmod +x ~/.local/bin/photostory-new
 ~/.local/bin/photostory-new update app
 ```
 
-After the app update, create the link above. A standalone CLI is also an option if it needs to be updated independently; `photostory update cli` requires a standalone copy and cannot update a CLI inside an app bundle, including through a symlink.
+The first update from Photolog requires this freshly downloaded CLI because older CLIs only recognize the old archive name. It replaces `Photolog.app` with `PhotoStory.app`. The app executable is named `PhotoStoryApp` inside the bundle so it remains distinct from the `photostory` CLI on case-insensitive disks. The new app migrates existing settings and drafts on first launch; macOS may request Photos access again because its identity changed. After the app update, create the link above. A standalone CLI is also an option if it needs to be updated independently; `photostory update cli` requires a standalone copy and cannot update a CLI inside an app bundle, including through a symlink.
 
 ```sh
 photostory version       # CLI and running or installed app versions
@@ -208,7 +209,7 @@ photostory update app
 photostory auth
 ```
 
-If `photostory` is not on your `PATH`, use `/Applications/Photolog.app/Contents/MacOS/photostory` instead. The update command asks the app to quit normally; if an open dialog prevents it from quitting, the update is cancelled and the installed app is preserved.
+If `photostory` is not on your `PATH`, use `/Applications/PhotoStory.app/Contents/MacOS/photostory` instead. The update command asks the app to quit normally; if an open dialog prevents it from quitting, the update is cancelled and the installed app is preserved.
 
 Statistics cover saved drafts, events and photos in the current scan, and successful remote scans, remote-created drafts, and browser sessions since service start. Each authenticated browser tab sends heartbeats; a session is considered inactive after 45 seconds, and its estimated duration ends at its last heartbeat. Browser sleep or network loss can shorten that estimate. Counts reset when the service restarts, and at most 1,000 recent tab records are retained. Updates use the official GitHub release over HTTPS and verify the app bundle's identity and code-signature consistency; the project releases use ad-hoc signing rather than a verified publisher signature.
 
@@ -218,12 +219,12 @@ Settings are stored in **macOS UserDefaults** as a `.plist` file — no SQLite, 
 
 **File location:**
 ```
-~/Library/Group Containers/group.com.folio.app/Library/Preferences/group.com.folio.app.plist
+~/Library/Group Containers/group.com.photostory.app/Library/Preferences/group.com.photostory.app.plist
 ```
 
 **Inspect from Terminal:**
 ```bash
-defaults read group.com.folio.app
+defaults read group.com.photostory.app
 ```
 
 **Keys stored:**
@@ -238,7 +239,7 @@ defaults read group.com.folio.app
 | `knownCategories` | [String] | `[]` | Categories collected from existing posts |
 
 **Why App Group UserDefaults?**
-The preference suite `group.com.folio.app` was designed to be shared between the main app and a Share Extension (so both targets can read the same settings). The data lands in `~/Library/Group Containers/` rather than the standard `~/Library/Preferences/`.
+The preference suite `group.com.photostory.app` was designed to be shared between the main app and a Share Extension (so both targets can read the same settings). The data lands in `~/Library/Group Containers/` rather than the standard `~/Library/Preferences/`.
 
 ---
 
@@ -248,13 +249,13 @@ The project uses [xcodegen](https://github.com/yonaskolb/XcodeGen) to generate t
 
 ### GitHub Actions (recommended)
 
-Push to `main` — the [build workflow](.github/workflows/build.yml) runs automatically on a macOS runner, builds the app unsigned, and uploads `Photolog.zip` as a downloadable artifact.
+Push to `main` — the [build workflow](.github/workflows/build.yml) runs automatically on a macOS runner, builds the app unsigned, and uploads `PhotoStory.zip` as a downloadable artifact.
 
-1. Go to **Actions** → latest **Build Photolog** run → **Artifacts** → download `Photolog.zip`
-2. Unzip and move `Photolog.app` to `/Applications`
+1. Go to **Actions** → latest **Build Photolog** run → **Artifacts** → download `PhotoStory.zip`
+2. Unzip and move `PhotoStory.app` to `/Applications`
 3. On first launch macOS may block the app. Go to **System Settings → Privacy & Security** and click **Open Anyway**, or run:
    ```bash
-   xattr -dr com.apple.quarantine /Applications/Photolog.app
+   xattr -dr com.apple.quarantine /Applications/PhotoStory.app
    ```
 
 ### Local (no Xcode required)
