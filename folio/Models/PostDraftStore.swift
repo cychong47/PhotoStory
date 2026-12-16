@@ -143,7 +143,7 @@ final class PostDraftStore: ObservableObject {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         return base
-            .appendingPathComponent("Photolog", isDirectory: true)
+            .appendingPathComponent("PhotoStory", isDirectory: true)
             .appendingPathComponent("post-drafts.json")
     }
 

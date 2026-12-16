@@ -5,8 +5,8 @@ import ImageIO
 class ShareViewController: NSViewController {
     override var nibName: NSNib.Name? { return NSNib.Name("ShareViewController") }
 
-    private let appGroupID = "group.com.folio.app"
-    private let urlScheme = "folio://new-post"
+    private let appGroupID = "group.com.photostory.app"
+    private let urlScheme = "photostory://new-post"
 
     override func viewDidLoad() {
         super.viewDidLoad()

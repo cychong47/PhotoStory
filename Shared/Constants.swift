@@ -1,9 +1,9 @@
 // Constants.swift — Shared between main app and Share Extension
 
 enum Constants {
-    static let appGroupID = "group.com.folio.app"
-    static let urlScheme = "folio"
-    static let newPostURL = "folio://new-post"
+    static let appGroupID = "group.com.photostory.app"
+    static let urlScheme = "photostory"
+    static let newPostURL = "photostory://new-post"
 
     enum AppGroup {
         static let pendingDirectory = "pending"

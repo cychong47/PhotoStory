@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.74
+- Rename the app and release artifacts to PhotoStory — migrate existing preferences and drafts and use the new app identity (closes #38)
+
 ### v1.21.73
 - Add photos to existing posts — select photos in curation, choose a post, and edit it with new image links appended while preserving its metadata (closes #36)
 

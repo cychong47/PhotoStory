@@ -6,7 +6,7 @@
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.folio.app</string>
+		<string>group.com.photostory.app</string>
 		<string>group.com.blogger.app</string>
 	</array>
 </dict>
