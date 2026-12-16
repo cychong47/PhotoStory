@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.78
+- Screenshot selection — constrain thumbnail hit areas and open a larger photo preview on double-click (closes #37)
+
 ### v1.21.77
 - Simplify the main window — show the five action icons and labels in a single row without secondary descriptions (closes #37)
 

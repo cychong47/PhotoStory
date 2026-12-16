@@ -21,6 +21,7 @@ struct ScreenshotOCRView: View {
     @State private var showingComparison = false
     @State private var previewItems: [OCRPreviewItem] = []
     @State private var showingPreview = false
+    @State private var photoPreview: OCRPhotoPreview?
 
     private var startDate: Date {
         Calendar.current.date(byAdding: .month, value: -max(1, min(windowMonths, 12)), to: endDate) ?? endDate
@@ -57,9 +58,11 @@ struct ScreenshotOCRView: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: thumbnailSize), spacing: 10)], spacing: 10) {
                     ForEach(assets, id: \.localIdentifier) { asset in
-                        ScreenshotThumbnail(asset: asset, size: thumbnailSize, selected: selected.contains(asset.localIdentifier)) {
-                            if !selected.insert(asset.localIdentifier).inserted { selected.remove(asset.localIdentifier) }
-                        }.disabled(busy)
+                        ScreenshotThumbnail(asset: asset, size: thumbnailSize, selected: selected.contains(asset.localIdentifier), action: {
+                            if selected.contains(asset.localIdentifier) { selected.remove(asset.localIdentifier) }
+                            else { selected.insert(asset.localIdentifier) }
+                        }, preview: { photoPreview = OCRPhotoPreview(asset: asset) })
+                        .disabled(busy)
                     }
                 }.padding(8)
             }
@@ -107,6 +110,9 @@ struct ScreenshotOCRView: View {
                     Button("Save Notes") { Task { await savePreview() } }.disabled(busy || previewItems.isEmpty)
                 }
             }.padding(20).frame(minWidth: 700, minHeight: 500)
+        }
+        .sheet(item: $photoPreview) { preview in
+            OCRPhotoPreviewView(asset: preview.asset) { photoPreview = nil }
         }
     }
 
@@ -225,6 +231,48 @@ private struct OCRPreviewItem: Identifiable {
     var text: String
 }
 
+private struct OCRPhotoPreview: Identifiable {
+    let asset: PHAsset
+    var id: String { asset.localIdentifier }
+}
+
+private struct OCRPhotoPreviewView: View {
+    let asset: PHAsset
+    let close: () -> Void
+    @State private var image: NSImage?
+    @State private var failed = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text(PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "Screenshot")
+                    .font(.headline).lineLimit(1)
+                Spacer()
+                Button("Close", action: close)
+            }
+            Group {
+                if let image {
+                    Image(nsImage: image).resizable().scaledToFit()
+                } else if failed {
+                    Text("Could not load this screenshot.").foregroundStyle(.secondary)
+                } else {
+                    ProgressView("Loading screenshot…")
+                }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .padding(20).frame(minWidth: 600, minHeight: 450)
+        .onAppear {
+            let options = PHImageRequestOptions()
+            options.isNetworkAccessAllowed = true
+            options.deliveryMode = .highQualityFormat
+            PHImageManager.default().requestImage(for: asset, targetSize: CGSize(width: 2400, height: 2400), contentMode: .aspectFit, options: options) { result, info in
+                guard !(info?[PHImageResultIsDegradedKey] as? Bool ?? false) else { return }
+                DispatchQueue.main.async { image = result; failed = result == nil }
+            }
+        }
+    }
+}
+
 enum ScreenshotOCRDocument {
     static func write(text: String, filename: String, date: Date, directory: URL) throws {
         let safeName = URL(fileURLWithPath: filename).lastPathComponent
@@ -252,21 +300,31 @@ private struct ScreenshotThumbnail: View {
     let size: Double
     let selected: Bool
     let action: () -> Void
+    let preview: () -> Void
     @State private var image: NSImage?
 
     var body: some View {
         Button(action: action) {
             ZStack(alignment: .topTrailing) {
-                Group {
-                    if let image { Image(nsImage: image).resizable().scaledToFill() }
-                    else { Color.secondary.opacity(0.15) }
+                GeometryReader { geometry in
+                    Group {
+                        if let image { Image(nsImage: image).resizable().scaledToFill() }
+                        else { Color.secondary.opacity(0.15) }
+                    }
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped().allowsHitTesting(false)
                 }
-                .frame(height: size).frame(maxWidth: .infinity).clipped()
-                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, .blue).padding(6) }
+                .frame(height: size)
+                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, .blue).padding(6).allowsHitTesting(false) }
             }
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(selected ? Color.accentColor : .clear, lineWidth: 3))
+            .contentShape(Rectangle())
+            .overlay(RoundedRectangle(cornerRadius: 4).stroke(selected ? Color.accentColor : .clear, lineWidth: 3).allowsHitTesting(false))
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(TapGesture(count: 2).onEnded { preview() })
+        .accessibilityLabel(PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "Screenshot")
+        .accessibilityValue(selected ? "Selected" : "Not selected")
+        .accessibilityHint("Click to select; double-click to preview.")
         .task(id: size) {
             let options = PHImageRequestOptions()
             options.deliveryMode = .opportunistic

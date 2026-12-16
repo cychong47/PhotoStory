@@ -7,7 +7,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 ## Features
 
-- **Screenshot OCR** — browse screenshots on Mac or web, preview and edit recognized text or save directly, and compare Apple Vision with a configured PaddleOCR-VL service
+- **Screenshot OCR** — select screenshots, double-click to preview photos on Mac, review or save recognized text, and compare OCR engines
 - **Add photos to an existing post** — select photos in curation, choose a post, and open the editor with the new image links appended and existing metadata retained
 - **Companion CLI** — run `photostory` to retrieve the remote access code, inspect versions and browser sessions, and update either app from a remote shell while retaining remote-service settings
 - **Settings shortcuts and remote sharing** — open Settings from the main or curation toolbar, copy the iPad access code and Tailscale address, and serve the interface under `/photostory/`
@@ -170,7 +170,7 @@ Choose a date range, scan, select photos from one or more events, and create a d
 
 ### Screenshot OCR
 
-Choose **OCR Screenshots** on the main screen, navigate the date range, and select screenshots. Choose **Preview OCR** to review and edit the recognized text before saving, or **Save Without Preview** to write notes immediately. The web interface offers the same options; save each preview separately. Each note is saved in the active blog's content folder as `OCR <original filename>.md`, and successfully saved screenshots are added to the Photos album **OCR**. Previewing alone creates no files or album entries. Existing notes are never overwritten. Photos access is required, including iCloud access for screenshots stored in iCloud. Set the date window from one to twelve months in Settings → OCR; the arrows shift it by one month. Thumbnail size affects the display only.
+Choose **OCR Screenshots** on the main screen, navigate the date range, and select screenshots. On Mac, double-click a screenshot to view it larger. Choose **Preview OCR** to review and edit the recognized text before saving, or **Save Without Preview** to write notes immediately. The web interface offers the same text-preview options; save each preview separately. Each note is saved in the active blog's content folder as `OCR <original filename>.md`, and successfully saved screenshots are added to the Photos album **OCR**. Previewing alone creates no files or album entries. Existing notes are never overwritten. Photos access is required, including iCloud access for screenshots stored in iCloud. Set the date window from one to twelve months in Settings → OCR; the arrows shift it by one month. Thumbnail size affects the display only.
 
 Use **Compare Both** to view the Apple Vision and PaddleOCR-VL results and elapsed times without saving notes or changing the album. Configure a running PaddleOCR-VL service's full `/layout-parsing` URL in Settings → OCR on the Mac (default `http://127.0.0.1:8080/layout-parsing`). The service must be installed and started separately; screenshots are sent to that endpoint. The web interface provides screenshot browsing, Apple Vision conversion, and comparison using the Mac's settings and service.
 
