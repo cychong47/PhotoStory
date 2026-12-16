@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.76
+- Web favicon — show the transparent Photo Story photo-book icon in the remote interface (closes #39)
+
 ### v1.21.75
 - App packaging — keep the PhotoStory app and CLI executables distinct on case-insensitive filesystems (closes #38)
 

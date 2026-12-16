@@ -43,6 +43,7 @@
 		600640FB327420FD590E56D3 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46B230CE21ED74A96268EE95 /* Theme.swift */; };
 		61A14B8A14313D5E60FCE61F /* PostEditorWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C49D9D3E58B8CD00F03BFC /* PostEditorWindowView.swift */; };
 		655D27FA671F42D1B798936A /* IdentityMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8454F97EB115FB86E84A0FF9 /* IdentityMigration.swift */; };
+		68A4EE4F5B5996B9F000892A /* PhotoStoryFavicon.png in Resources */ = {isa = PBXBuildFile; fileRef = B493A11825401F0A3DA0C772 /* PhotoStoryFavicon.png */; };
 		690B7ADF10E64AE1AB65138E /* UpdatePopupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF750207707E38843A6119B0 /* UpdatePopupView.swift */; };
 		6A01C7665628D2D16C081962 /* CoreLocation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B84007A366F8AA80FB25B94B /* CoreLocation.framework */; };
 		6C6F134AD9AE273D2543558E /* CategoryScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC7D097A371C70C4CBC1E593 /* CategoryScanner.swift */; };
@@ -178,6 +179,7 @@
 		B08E780FB10DF1010C7742A8 /* TailscaleServeAddressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TailscaleServeAddressTests.swift; sourceTree = "<group>"; };
 		B2F3B552995A664883E7BEB9 /* PostListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostListView.swift; sourceTree = "<group>"; };
 		B342D008C3E49EFB58A457A6 /* PhotoStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStripView.swift; sourceTree = "<group>"; };
+		B493A11825401F0A3DA0C772 /* PhotoStoryFavicon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = PhotoStoryFavicon.png; sourceTree = "<group>"; };
 		B4D69EBD5ACE0B2CE1E447E1 /* PhotoLibraryDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibraryDate.swift; sourceTree = "<group>"; };
 		B84007A366F8AA80FB25B94B /* CoreLocation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreLocation.framework; path = System/Library/Frameworks/CoreLocation.framework; sourceTree = SDKROOT; };
 		BC910E20B75C3F0D1C90183D /* TailscaleServeAddress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TailscaleServeAddress.swift; sourceTree = "<group>"; };
@@ -262,6 +264,7 @@
 				82F63BD90F093F00EA8F5532 /* FolioApp.swift */,
 				CC4E6884E05041E736292F05 /* Info.plist */,
 				E5C76D73D294B84C8FD73868 /* Models */,
+				BECF6C531303C38F33809486 /* Resources */,
 				76FB7D67BF5FDDFF3B69DD36 /* Services */,
 				AD5ADD9D1F78B79C92BEC1A7 /* Views */,
 			);
@@ -373,6 +376,14 @@
 				80B2E2781FBE7CF129BB119B /* WindowFrameResetter.swift */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		BECF6C531303C38F33809486 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				B493A11825401F0A3DA0C772 /* PhotoStoryFavicon.png */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		E5C76D73D294B84C8FD73868 /* Models */ = {
@@ -512,6 +523,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				18C9E37F446405718ABEE4A9 /* Assets.xcassets in Resources */,
+				68A4EE4F5B5996B9F000892A /* PhotoStoryFavicon.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

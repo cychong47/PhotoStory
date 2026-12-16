@@ -1,8 +1,21 @@
 import XCTest
+import AppKit
 @testable import Photolog
 
 @MainActor
 final class RemoteCurationServiceTests: XCTestCase {
+    func testWebFaviconContainsBundledTransparentPNG() throws {
+        let html = RemoteWebPage.html
+        let prefix = "data:image/png;base64,"
+        let start = try XCTUnwrap(html.range(of: prefix)?.upperBound)
+        let end = try XCTUnwrap(html[start...].firstIndex(of: "\""))
+        let bytes = try XCTUnwrap(Data(base64Encoded: String(html[start..<end])))
+        let image = try XCTUnwrap(NSBitmapImageRep(data: bytes))
+        XCTAssertEqual(image.pixelsWide, 128)
+        XCTAssertEqual(image.pixelsHigh, 128)
+        XCTAssertTrue(image.hasAlpha)
+    }
+
     func testHealthRequiresCodeAndServiceStops() async throws {
         let directory = URL(fileURLWithPath: "/private/tmp", isDirectory: true).appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
