@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.76
+- OCR preview and compact launcher — review and edit recognized text before saving or save directly, with a tighter main-window layout (closes #37)
+
 ### v1.21.75
 - Screenshot OCR comparison — compare Apple Vision and PaddleOCR-VL results on Mac or web, and browse and convert screenshots remotely (closes #37)
 

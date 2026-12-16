@@ -19,6 +19,8 @@ struct ScreenshotOCRView: View {
     @State private var generation = 0
     @State private var comparisons: [OCRComparison] = []
     @State private var showingComparison = false
+    @State private var previewItems: [OCRPreviewItem] = []
+    @State private var showingPreview = false
 
     private var startDate: Date {
         Calendar.current.date(byAdding: .month, value: -max(1, min(windowMonths, 12)), to: endDate) ?? endDate
@@ -45,7 +47,9 @@ struct ScreenshotOCRView: View {
                 Slider(value: $thumbnailSize, in: 80...240).frame(width: 130)
                 Image(systemName: "plus.magnifyingglass")
                 Button("Compare Both") { Task { await compare() } }.disabled(selected.isEmpty || busy)
-                Button("Convert") { Task { await convert() } }
+                Button("Preview OCR") { Task { await convert(preview: true) } }
+                    .disabled(selected.isEmpty || busy || model != "Apple Vision")
+                Button("Save Without Preview") { Task { await convert(preview: false) } }
                     .disabled(selected.isEmpty || busy || model != "Apple Vision")
             }
             if busy { ProgressView() }
@@ -82,6 +86,27 @@ struct ScreenshotOCRView: View {
                     }
                 }
             }.padding(20).frame(minWidth: 800, minHeight: 500)
+        }
+        .sheet(isPresented: $showingPreview) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Review OCR Text").font(.title2)
+                Text("Edit the text before saving. No files are created until you save.").foregroundStyle(.secondary)
+                if let message { Text(message).foregroundStyle(.secondary).textSelection(.enabled) }
+                ScrollView {
+                    ForEach($previewItems) { $item in
+                        VStack(alignment: .leading) {
+                            Text(item.filename).font(.headline)
+                            TextEditor(text: $item.text).font(.system(.body, design: .monospaced)).frame(minHeight: 160)
+                                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
+                        }.padding(.bottom, 8)
+                    }
+                }
+                HStack {
+                    Spacer()
+                    Button("Cancel") { showingPreview = false; previewItems = [] }.disabled(busy)
+                    Button("Save Notes") { Task { await savePreview() } }.disabled(busy || previewItems.isEmpty)
+                }
+            }.padding(20).frame(minWidth: 700, minHeight: 500)
         }
     }
 
@@ -131,63 +156,73 @@ struct ScreenshotOCRView: View {
         assets = found
     }
 
-    @MainActor private func convert() async {
-        guard !settings.contentPath.isEmpty else { message = "Choose a blog content folder in Settings first."; return }
+    @MainActor private func convert(preview: Bool) async {
+        guard preview || !settings.contentPath.isEmpty else { message = "Choose a blog content folder in Settings first."; return }
         busy = true
         defer { busy = false }
         var successes: [PHAsset] = []
         var failures: [String] = []
+        var pending: [OCRPreviewItem] = []
         for asset in assets where selected.contains(asset.localIdentifier) {
             let name = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? asset.localIdentifier.replacingOccurrences(of: "/", with: "-")
             do {
-                let (data, orientation) = try await imageData(asset)
-                let text = try await Task.detached(priority: .userInitiated) { () throws -> String in
-                    let request = VNRecognizeTextRequest()
-                    request.recognitionLevel = .accurate
-                    request.usesLanguageCorrection = true
-                    try VNImageRequestHandler(data: data, orientation: orientation).perform([request])
-                    return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
-                }.value
+                let (data, orientation) = try await ScreenshotOCRService.imageData(asset)
+                let text = try await ScreenshotOCRService.apple(data: data, orientation: orientation)
                 guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw OCRError.noText }
+                if preview {
+                    pending.append(OCRPreviewItem(asset: asset, filename: name, text: text))
+                    continue
+                }
                 try ScreenshotOCRDocument.write(text: text, filename: name, date: asset.creationDate ?? Date(), directory: URL(fileURLWithPath: settings.contentPath, isDirectory: true))
                 successes.append(asset)
                 selected.remove(asset.localIdentifier)
             } catch { failures.append("\(name): \(error.localizedDescription)") }
         }
         if !successes.isEmpty {
-            do { try await addToAlbum(successes) }
+            do { try await ScreenshotOCRService.addToAlbum(successes) }
             catch { failures.append("Could not add converted screenshots to OCR album: \(error.localizedDescription)") }
         }
-        message = "Created \(successes.count) note(s)." + (failures.isEmpty ? "" : "\n" + failures.joined(separator: "\n"))
-    }
-
-    private func imageData(_ asset: PHAsset) async throws -> (Data, CGImagePropertyOrientation) {
-        try await withCheckedThrowingContinuation { continuation in
-            let options = PHImageRequestOptions()
-            options.isNetworkAccessAllowed = true
-            options.version = .current
-            PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, _, orientation, info in
-                if let data { continuation.resume(returning: (data, orientation)) }
-                else { continuation.resume(throwing: (info?[PHImageErrorKey] as? Error) ?? OCRError.imageUnavailable) }
-            }
-        }
-    }
-
-    private func addToAlbum(_ items: [PHAsset]) async throws {
-        let fetch = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil)
-        var album: PHAssetCollection?
-        fetch.enumerateObjects { item, _, stop in if item.localizedTitle == "OCR" { album = item; stop.pointee = true } }
-        if let album {
-            try await PHPhotoLibrary.shared().performChanges {
-                PHAssetCollectionChangeRequest(for: album)?.addAssets(items as NSArray)
-            }
+        if preview && !pending.isEmpty {
+            previewItems = pending
+            message = failures.isEmpty ? nil : failures.joined(separator: "\n")
+            showingPreview = true
         } else {
-            try await PHPhotoLibrary.shared().performChanges {
-                let request = PHAssetCollectionChangeRequest.creationRequestForAssetCollection(withTitle: "OCR")
-                request.addAssets(items as NSArray)
-            }
+            message = "Created \(successes.count) note(s)." + (failures.isEmpty ? "" : "\n" + failures.joined(separator: "\n"))
         }
     }
+
+    @MainActor private func savePreview() async {
+        guard !settings.contentPath.isEmpty else { message = "Choose a blog content folder in Settings first."; return }
+        busy = true
+        defer { busy = false }
+        var successes: [PHAsset] = []
+        var failures: [String] = []
+        var remaining: [OCRPreviewItem] = []
+        for item in previewItems {
+            do {
+                guard !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw OCRError.noText }
+                try ScreenshotOCRDocument.write(text: item.text, filename: item.filename, date: item.asset.creationDate ?? Date(), directory: URL(fileURLWithPath: settings.contentPath, isDirectory: true))
+                successes.append(item.asset)
+                selected.remove(item.asset.localIdentifier)
+            } catch { failures.append("\(item.filename): \(error.localizedDescription)"); remaining.append(item) }
+        }
+        if !successes.isEmpty {
+            do { try await ScreenshotOCRService.addToAlbum(successes) }
+            catch { failures.append("Could not add converted screenshots to OCR album: \(error.localizedDescription)") }
+        }
+        previewItems = remaining
+        message = "Created \(successes.count) note(s)." + (failures.isEmpty ? "" : "\n" + failures.joined(separator: "\n"))
+        if remaining.isEmpty { showingPreview = false }
+    }
+
+
+}
+
+private struct OCRPreviewItem: Identifiable {
+    var id: String { asset.localIdentifier }
+    let asset: PHAsset
+    let filename: String
+    var text: String
 }
 
 enum ScreenshotOCRDocument {
@@ -204,11 +239,10 @@ enum ScreenshotOCRDocument {
 }
 
 private enum OCRError: LocalizedError {
-    case noText, imageUnavailable
+    case noText
     var errorDescription: String? {
         switch self {
         case .noText: return "No text was recognized."
-        case .imageUnavailable: return "The screenshot could not be loaded."
         }
     }
 }

@@ -164,11 +164,26 @@ final class RemoteCurationService: ObservableObject {
             let endpoint = UserDefaults.standard.string(forKey: "paddleOCRURL") ?? "http://127.0.0.1:8080/layout-parsing"
             let result = await ScreenshotOCRService.compare(asset, endpoint: endpoint)
             reply(json(["filename": result.filename, "apple": result.apple, "paddle": result.paddle, "appleSeconds": result.appleSeconds, "paddleSeconds": result.paddleSeconds]))
-        case ("POST", "/api/ocr/convert"):
-            guard let id = (input["id"] as? String).flatMap(UUID.init(uuidString:)), let asset = screenshots[id], let settings, !settings.contentPath.isEmpty else { reply(.text(400, "Screenshot or content folder unavailable")); return }
+        case ("POST", "/api/ocr/preview"):
+            guard let id = (input["id"] as? String).flatMap(UUID.init(uuidString:)), let asset = screenshots[id] else { reply(.text(404, "Screenshot not found; scan again")); return }
             do {
                 let (data, orientation) = try await ScreenshotOCRService.imageData(asset)
                 let text = try await ScreenshotOCRService.apple(data: data, orientation: orientation)
+                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ScreenshotOCRService.Error.message("No text recognized.") }
+                let name = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "Screenshot"
+                reply(json(["filename": name, "text": text]))
+            } catch { reply(.text(400, error.localizedDescription)) }
+        case ("POST", "/api/ocr/convert"), ("POST", "/api/ocr/save"):
+            guard let id = (input["id"] as? String).flatMap(UUID.init(uuidString:)), let asset = screenshots[id], let settings, !settings.contentPath.isEmpty else { reply(.text(400, "Screenshot or content folder unavailable")); return }
+            do {
+                let text: String
+                if request.path == "/api/ocr/save" {
+                    guard let edited = input["text"] as? String else { reply(.text(400, "Missing preview text")); return }
+                    text = edited
+                } else {
+                    let (data, orientation) = try await ScreenshotOCRService.imageData(asset)
+                    text = try await ScreenshotOCRService.apple(data: data, orientation: orientation)
+                }
                 guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ScreenshotOCRService.Error.message("No text recognized.") }
                 let name = PHAssetResource.assetResources(for: asset).first?.originalFilename ?? asset.localIdentifier.replacingOccurrences(of: "/", with: "-")
                 try ScreenshotOCRDocument.write(text: text, filename: name, date: asset.creationDate ?? Date(), directory: URL(fileURLWithPath: settings.contentPath, isDirectory: true))
