@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.77
+- Simplify the main window — show the five action icons and labels in a single row without secondary descriptions (closes #37)
+
 ### v1.21.76
 - OCR preview and compact launcher — review and edit recognized text before saving or save directly, with a tighter main-window layout (closes #37)
 

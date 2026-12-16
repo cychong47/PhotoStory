@@ -14,7 +14,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 - **iPad remote curation** — access the running Mac app over Tailscale to browse photo events, select photos, and create and edit shared drafts
 
 - **Drag & drop from Photos.app or Finder** — uses `NSFilePromiseReceiver` to handle Photos.app drags
-- **Welcome action launcher** — the start window presents Drag Photos, New Post, Browse Posts, and Curate Photos as large icon tiles for faster first-step selection
+- **Welcome action launcher** — the start window presents five icon-and-label actions in a single row, including screenshot OCR
 - **Compact welcome window** — the start window opens shorter around the large action tiles while work modes keep a roomier editor-sized minimum
 - **Welcome window size restoration** — returning to or relaunching the welcome screen restores a compact size that still leaves room for the Photos access banner
 - **Photo Story branding** — consistent app and CLI names with compatibility for existing Photolog installations

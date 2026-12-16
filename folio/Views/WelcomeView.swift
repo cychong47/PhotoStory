@@ -28,7 +28,6 @@ struct WelcomeView: View {
 
                     WelcomeActionTile(
                         title: "New Post",
-                        subtitle: "Start writing",
                         systemImage: "square.and.pencil",
                         action: startTextPost
                     )
@@ -36,14 +35,12 @@ struct WelcomeView: View {
 
                     WelcomeActionTile(
                         title: "OCR Screenshots",
-                        subtitle: "Extract text",
                         systemImage: "text.viewfinder",
                         action: { onOCR?() }
                     )
 
                     WelcomeActionTile(
                         title: "Browse Posts",
-                        subtitle: "Edit existing",
                         systemImage: "doc.text.magnifyingglass",
                         action: { onBrowse?() }
                     )
@@ -51,14 +48,13 @@ struct WelcomeView: View {
 
                     WelcomeActionTile(
                         title: "Curate Photos",
-                        subtitle: hasCurationSession ? "Load new range" : "Build events",
                         systemImage: "rectangle.stack.badge.person.crop",
                         action: { onCurate?() }
                     )
                     .keyboardShortcut("k", modifiers: .command)
 
                 }
-                .frame(maxWidth: 660)
+                .frame(maxWidth: 720)
 
                 if hasSecondaryActions {
                     HStack(spacing: 18) {
@@ -123,11 +119,7 @@ struct WelcomeView: View {
     }
 
     private var actionColumns: [GridItem] {
-        [
-            GridItem(.flexible(minimum: 140, maximum: 210), spacing: 10),
-            GridItem(.flexible(minimum: 140, maximum: 210), spacing: 10),
-            GridItem(.flexible(minimum: 140, maximum: 210), spacing: 10)
-        ]
+        Array(repeating: GridItem(.flexible(minimum: 100, maximum: 150), spacing: 10), count: 5)
     }
 
     private var hasSecondaryActions: Bool {
@@ -165,14 +157,9 @@ private struct DropActionTile: View {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(isTargeted ? Theme.accent : Color.secondary)
                 .frame(height: 36)
-            VStack(spacing: 3) {
-                Text(isTargeted ? "Drop Photos" : "Drag Photos")
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Text(isTargeted ? "Release to import" : "Drop anywhere")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
+            Text(isTargeted ? "Drop Photos" : "Drag Photos")
+                .font(.headline.weight(.semibold))
+                .foregroundStyle(.primary)
         }
         .frame(maxWidth: .infinity, minHeight: 116)
         .padding(.horizontal, 10)
@@ -195,7 +182,6 @@ private struct DropActionTile: View {
 
 private struct WelcomeActionTile: View {
     let title: String
-    let subtitle: String
     let systemImage: String
     let action: () -> Void
 
@@ -207,14 +193,11 @@ private struct WelcomeActionTile: View {
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(Theme.accent)
                     .frame(height: 36)
-                VStack(spacing: 3) {
-                    Text(title)
-                        .font(.headline.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
+                Text(title)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, minHeight: 116)
             .padding(.horizontal, 10)
