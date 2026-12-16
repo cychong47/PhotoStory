@@ -48,12 +48,12 @@ jobs:
       - name: Build companion CLI
         run: |
           APP_PATH=$(find build -name "PhotoStory.app" -type d | head -1)
-          cp "$APP_PATH/Contents/MacOS/PhotoStory" /tmp/photolog-app-executable
+          cp "$APP_PATH/Contents/MacOS/PhotoStoryApp" /tmp/photolog-app-executable
           xcrun swiftc -swift-version 5 -target arm64-apple-macos13.0 Shared/RemoteRuntimeState.swift CLI/main.swift -o /tmp/photolog-arm64
           xcrun swiftc -swift-version 5 -target x86_64-apple-macos13.0 Shared/RemoteRuntimeState.swift CLI/main.swift -o /tmp/photolog-x86_64
           lipo -create /tmp/photolog-arm64 /tmp/photolog-x86_64 -output "$APP_PATH/Contents/MacOS/photostory"
-          cmp /tmp/photolog-app-executable "$APP_PATH/Contents/MacOS/PhotoStory"
-          if cmp -s "$APP_PATH/Contents/MacOS/PhotoStory" "$APP_PATH/Contents/MacOS/photostory"; then
+          cmp /tmp/photolog-app-executable "$APP_PATH/Contents/MacOS/PhotoStoryApp"
+          if cmp -s "$APP_PATH/Contents/MacOS/PhotoStoryApp" "$APP_PATH/Contents/MacOS/photostory"; then
             echo "App and CLI executables must be distinct" >&2
             exit 1
           fi
@@ -83,7 +83,7 @@ jobs:
           cp "$APP_PATH/Contents/MacOS/photostory" photostory
           mkdir -p /tmp/photolog-release-check
           ditto -x -k PhotoStory.zip /tmp/photolog-release-check
-          cmp "$APP_PATH/Contents/MacOS/PhotoStory" /tmp/photolog-release-check/PhotoStory.app/Contents/MacOS/PhotoStory
+          cmp "$APP_PATH/Contents/MacOS/PhotoStoryApp" /tmp/photolog-release-check/PhotoStory.app/Contents/MacOS/PhotoStoryApp
           test -x /tmp/photolog-release-check/PhotoStory.app/Contents/MacOS/photostory
           codesign --verify --deep --strict /tmp/photolog-release-check/PhotoStory.app
 

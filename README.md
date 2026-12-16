@@ -187,7 +187,7 @@ chmod +x ~/.local/bin/photostory-new
 ~/.local/bin/photostory-new update app
 ```
 
-The first update from Photolog requires this freshly downloaded CLI because older CLIs only recognize the old archive name. It replaces `Photolog.app` with `PhotoStory.app`. The new app migrates existing settings and drafts on first launch; macOS may request Photos access again because its identity changed. After the app update, create the link above. A standalone CLI is also an option if it needs to be updated independently; `photostory update cli` requires a standalone copy and cannot update a CLI inside an app bundle, including through a symlink.
+The first update from Photolog requires this freshly downloaded CLI because older CLIs only recognize the old archive name. It replaces `Photolog.app` with `PhotoStory.app`. The app executable is named `PhotoStoryApp` inside the bundle so it remains distinct from the `photostory` CLI on case-insensitive disks. The new app migrates existing settings and drafts on first launch; macOS may request Photos access again because its identity changed. After the app update, create the link above. A standalone CLI is also an option if it needs to be updated independently; `photostory update cli` requires a standalone copy and cannot update a CLI inside an app bundle, including through a symlink.
 
 ```sh
 photostory version       # CLI and running or installed app versions

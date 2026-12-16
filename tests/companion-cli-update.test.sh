@@ -20,15 +20,15 @@ ditto -c -k "$test_dir/photolog" "$test_dir/Photolog-CLI.zip"
 mkdir "$test_dir/unpacked"
 ditto -x -k "$test_dir/Photolog-CLI.zip" "$test_dir/unpacked"
 cmp "$test_dir/photolog" "$test_dir/unpacked/photolog"
-cp /usr/bin/true "$test_dir/PhotoStory.app/Contents/MacOS/PhotoStory"
+cp /usr/bin/true "$test_dir/PhotoStory.app/Contents/MacOS/PhotoStoryApp"
 cp /usr/bin/true "$test_dir/PhotoStory.app/Contents/MacOS/photostory"
 cat > "$test_dir/PhotoStory.app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.photostory.app</string><key>CFBundleName</key><string>PhotoStory</string><key>CFBundleExecutable</key><string>PhotoStory</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>99.0</string></dict></plist>
+<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.photostory.app</string><key>CFBundleName</key><string>PhotoStory</string><key>CFBundleExecutable</key><string>PhotoStoryApp</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>99.0</string></dict></plist>
 PLIST
 codesign --force --sign - "$test_dir/PhotoStory.app/Contents/MacOS/photostory" >/dev/null 2>&1
-codesign --force --sign - "$test_dir/PhotoStory.app/Contents/MacOS/PhotoStory" >/dev/null 2>&1
+codesign --force --sign - "$test_dir/PhotoStory.app/Contents/MacOS/PhotoStoryApp" >/dev/null 2>&1
 codesign --force --sign - "$test_dir/PhotoStory.app" >/dev/null 2>&1
 ditto -c -k --keepParent "$test_dir/PhotoStory.app" "$test_dir/valid.zip"
 mkdir -p "$test_dir/installed"

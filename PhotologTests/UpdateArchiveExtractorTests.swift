@@ -8,10 +8,10 @@ final class UpdateArchiveExtractorTests: XCTestCase {
         let app = directory.appendingPathComponent("PhotoStory.app/Contents")
         let bin = app.appendingPathComponent("MacOS")
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
-        let plist: [String: Any] = ["CFBundleIdentifier": "com.photostory.app", "CFBundleExecutable": "PhotoStory", "CFBundlePackageType": "APPL"]
+        let plist: [String: Any] = ["CFBundleIdentifier": "com.photostory.app", "CFBundleExecutable": "PhotoStoryApp", "CFBundlePackageType": "APPL"]
         let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
         try data.write(to: app.appendingPathComponent("Info.plist"))
-        let executable = bin.appendingPathComponent("PhotoStory")
+        let executable = bin.appendingPathComponent("PhotoStoryApp")
         FileManager.default.createFile(atPath: executable.path, contents: Data("test".utf8), attributes: [.posixPermissions: 0o755])
         let archive = directory.appendingPathComponent("PhotoStory.zip")
         let task = Process()
