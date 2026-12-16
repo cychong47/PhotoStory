@@ -2,6 +2,7 @@ import SwiftUI
 import Photos
 import Vision
 import ImageIO
+import CoreImage
 
 struct ScreenshotOCRView: View {
     let onBack: () -> Void
@@ -241,6 +242,7 @@ private struct OCRPhotoPreviewView: View {
     let close: () -> Void
     @State private var image: NSImage?
     @State private var failed = false
+    @State private var zoom: Double = 1
 
     var body: some View {
         VStack(spacing: 12) {
@@ -248,11 +250,22 @@ private struct OCRPhotoPreviewView: View {
                 Text(PHAssetResource.assetResources(for: asset).first?.originalFilename ?? "Screenshot")
                     .font(.headline).lineLimit(1)
                 Spacer()
+                if image != nil {
+                    Text("Zoom")
+                    Slider(value: $zoom, in: 1...4).frame(width: 120)
+                    Text("\(Int(zoom * 100))%")
+                        .monospacedDigit().frame(width: 42)
+                }
                 Button("Close", action: close)
             }
             Group {
                 if let image {
-                    Image(nsImage: image).resizable().scaledToFit()
+                    GeometryReader { geometry in
+                        ScrollView([.horizontal, .vertical]) {
+                            Image(nsImage: image).resizable().scaledToFit()
+                                .frame(width: max(1, geometry.size.width) * zoom)
+                        }
+                    }
                 } else if failed {
                     Text("Could not load this screenshot.").foregroundStyle(.secondary)
                 } else {
@@ -261,14 +274,15 @@ private struct OCRPhotoPreviewView: View {
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding(20).frame(minWidth: 600, minHeight: 450)
-        .onAppear {
-            let options = PHImageRequestOptions()
-            options.isNetworkAccessAllowed = true
-            options.deliveryMode = .highQualityFormat
-            PHImageManager.default().requestImage(for: asset, targetSize: CGSize(width: 2400, height: 2400), contentMode: .aspectFit, options: options) { result, info in
-                guard !(info?[PHImageResultIsDegradedKey] as? Bool ?? false) else { return }
-                DispatchQueue.main.async { image = result; failed = result == nil }
-            }
+        .task {
+            do {
+                let (data, orientation) = try await ScreenshotOCRService.imageData(asset)
+                guard let source = CIImage(data: data) else { failed = true; return }
+                let representation = NSCIImageRep(ciImage: source.oriented(orientation))
+                let fullImage = NSImage(size: representation.size)
+                fullImage.addRepresentation(representation)
+                image = fullImage
+            } catch { failed = true }
         }
     }
 }

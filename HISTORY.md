@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.79
+- Screenshot photo preview — load full-resolution image data and add zoom for reading small text (closes #37)
+
 ### v1.21.78
 - Screenshot selection — constrain thumbnail hit areas and open a larger photo preview on double-click (closes #37)
 
