@@ -19,7 +19,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 - **OCR thumbnails** — choose the Mac browser’s default size in Settings → OCR and adjust zoom temporarily while browsing
 - **OCR batch controls** — track the selection count, clear the selection, preview text, or save directly from the fixed action bar
 
-- **Web favicon** — the remote interface displays the Photo Story photo-book icon in browser tabs
+- **Photo Story icon** — Finder, the Dock, the Mac welcome screen, and remote browser tabs use the same photo-book artwork
 - **Screenshot OCR** — select screenshots, preview and save recognized text, compare OCR engines, and see clear errors for missing content folders
 - **Add photos to an existing post** — select photos in curation, choose a post, and open the editor with the new image links appended and existing metadata retained
 - **Companion CLI** — run `photostory` to retrieve the remote access code, inspect versions and browser sessions, and update either app from a remote shell while retaining remote-service settings

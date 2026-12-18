@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.89
+- Mac app icon — replace the old blue H in Finder and the Dock with the transparent photo book used on the welcome screen and web interface.
+
 ### v1.21.88
 - Merge Events on Mac and web — combine two or more events under one heading in capture order, keeping current photo selections or selecting all photos in the merged event.
 

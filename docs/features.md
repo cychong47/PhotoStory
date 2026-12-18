@@ -8,6 +8,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 
 ## Mac navigation
 
+- Finder and the Dock show the transparent photo-book icon used on the welcome screen and in browser tabs.
 - The welcome screen groups five actions in one row and highlights the photo drop area while dragging.
 - Browse Posts and OCR Screenshots share a navigation bar. The post list shows the total count and highlights the row under the pointer.
 
@@ -30,7 +31,6 @@ description: Full feature list for Photo Story — a native macOS app for creati
 
 ## Content Authoring
 
-- **Web favicon** — browser tabs show the Photo Story photo-book icon for the remote interface
 - **Photo Story identity** — consistent app bundle, settings, CLI, and release names with migration from older installations and separate app and CLI executables
 - **Companion CLI** — run the bundled `photostory` executable to retrieve the access code, inspect versions and session statistics, and update the Mac app or standalone CLI; app updates wait for a normal quit and retain remote-service settings
 - **Reliable app updates** — release downloads from the PhotoStory repository distinguish the Mac app from the companion CLI and validate the archive before installation; Release Notes opens the renamed Pages site
