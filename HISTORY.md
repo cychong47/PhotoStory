@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.84
+- OCR screenshot deletion on Mac — select screenshots and confirm deletion from the Photos library with the trash button or ⌘Delete. Saved Markdown notes are preserved.
+
 ### v1.21.83
 - Mac welcome screen — show the photo-book logo and five compact actions with hover feedback and a distinct photo drop area.
 - Screenshot OCR — keep selection counts and batch actions visible, clear selections in one click, and scroll through long save reports.

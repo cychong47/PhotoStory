@@ -29,6 +29,7 @@ struct ScreenshotOCRView: View {
     }
 
     @State private var loading = true
+    @State private var pendingDeletion: ScreenshotDeletion?
 
     private var browseBar: some View {
         LibraryHeader(title: "OCR Screenshots", onBack: onBack) {
@@ -60,6 +61,43 @@ struct ScreenshotOCRView: View {
         .padding(.vertical, Theme.Layout.gap)
     }
 
+    private var deleteButton: some View {
+        Button(role: .destructive) {
+            pendingDeletion = ScreenshotDeletion(selection: selected)
+        } label: {
+            Label("Delete from Photos", systemImage: "trash").labelStyle(.iconOnly)
+        }
+        .keyboardShortcut(.delete, modifiers: .command)
+        .help("Delete selected screenshots from Photos (⌘Delete)")
+        .disabled(selected.isEmpty || showingPreview || showingComparison || photoPreview != nil)
+        .alert(item: $pendingDeletion) { request in
+            Alert(
+                title: Text(request.title),
+                message: Text("This removes the selected screenshots from your Photos library and all devices using iCloud Photos. You can recover them in Recently Deleted for 30 days. Saved Markdown notes will be kept."),
+                primaryButton: .destructive(Text("Delete from Photos")) {
+                    Task { await deleteScreenshots(request) }
+                },
+                secondaryButton: .cancel()
+            )
+        }
+    }
+
+    @MainActor private func deleteScreenshots(_ request: ScreenshotDeletion) async {
+        guard !busy, !loading else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            try await request.confirm(currentSelection: selected, delete: ScreenshotOCRService.deleteScreenshots)
+            assets.removeAll { request.identifiers.contains($0.localIdentifier) }
+            selected.subtract(request.identifiers)
+            message = nil
+        } catch PHPhotosError.userCancelled, CocoaError.userCancelled, is CancellationError {
+            // Keep the selection when the Photos confirmation is dismissed.
+        } catch {
+            message = "Could not delete screenshots. \(error.localizedDescription)"
+        }
+    }
+
     private var batchBar: some View {
         HStack(spacing: Theme.Layout.gap) {
             Text("\(selected.count) of \(assets.count) selected")
@@ -68,6 +106,7 @@ struct ScreenshotOCRView: View {
             if !selected.isEmpty {
                 Button("Clear") { selected.removeAll() }.buttonStyle(.borderless)
             }
+            deleteButton
             Spacer()
             Button("Compare Both") { Task { await compare() } }
                 .help("Send selected screenshots to the configured PaddleOCR service and compare with Apple Vision")

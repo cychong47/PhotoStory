@@ -15,6 +15,7 @@ For contributors and operators: [Architecture](docs/architecture.md) · [Develop
 ## Features
 
 - **Mac navigation** — five welcome actions in one row, a dedicated photo drop area, and consistent navigation in Browse Posts and OCR Screenshots
+- **Delete screenshots from Photos** — use the trash button or ⌘Delete in the Mac OCR browser to review and confirm a selection for deletion
 - **OCR batch controls** — track the selection count, clear the selection, preview text, or save directly from the fixed action bar
 
 - **Web favicon** — the remote interface displays the Photo Story photo-book icon in browser tabs
@@ -185,6 +186,8 @@ Choose a date range, scan, select photos from one or more events, and create a d
 ### Screenshot OCR
 
 Choose **OCR Screenshots** on the main screen, navigate the date range, and select screenshots. On Mac, use **Clear** to deselect all screenshots. Double-click a screenshot to view its full-resolution current image and use the zoom slider to read detail. Choose **Preview OCR** to review and edit the recognized text before saving, or **Save Without Preview** to write notes immediately. The web interface offers the same text-preview options; save each preview separately. Each note is saved in the active blog's content folder as `OCR <original filename>.md`, and successfully saved screenshots are added to the Photos album **OCR**. Previewing alone creates no files or album entries. Existing notes are never overwritten. Photos access is required, including iCloud access for screenshots stored in iCloud. Set the date window from one to twelve months in Settings → OCR; the arrows shift it by one month. Thumbnail size affects the display only.
+
+**Delete from Photos (Mac only)** — select screenshots, click the trash button or press ⌘Delete, then check the count and confirm. This deletes the originals from the Photos library, including devices synced with iCloud Photos. You can recover them from Recently Deleted for 30 days. Saved Markdown notes stay in place. Use **Clear** to deselect screenshots without deleting them. Saving OCR notes never triggers deletion.
 
 Use **Compare Both** to view the Apple Vision and PaddleOCR-VL results and elapsed times without saving notes or changing the album. Configure a running PaddleOCR-VL service's full `/layout-parsing` URL in Settings → OCR on the Mac (default `http://127.0.0.1:8080/layout-parsing`). The service must be installed and started separately; screenshots are sent to that endpoint. The web interface provides screenshot browsing, Apple Vision conversion, and comparison using the Mac's settings and service.
 

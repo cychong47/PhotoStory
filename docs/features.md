@@ -13,6 +13,8 @@ description: Full feature list for Photo Story — a native macOS app for creati
 
 ## Screenshot OCR
 
+- Delete selected screenshots from the Mac Photos library with the trash button or ⌘Delete after confirmation. iCloud Photos syncs the deletion across devices. Saved Markdown notes remain intact.
+
 - The Mac action bar keeps the selection count, Clear, comparison, preview, and save controls visible while scrolling.
 
 - Browse and select screenshots by date and convert them into Markdown notes with on-device Apple Vision; converted images are added to an OCR album.

@@ -13,7 +13,47 @@ struct OCRComparison: Identifiable {
     let paddleSeconds: Double
 }
 
+/// The confirmation applies only to this exact selection.
+struct ScreenshotDeletion: Identifiable {
+    let id = UUID()
+    let identifiers: Set<String>
+
+    init?(selection: Set<String>) {
+        guard !selection.isEmpty else { return nil }
+        identifiers = selection
+    }
+
+    var title: String {
+        identifiers.count == 1 ? "Delete 1 screenshot from Photos?" : "Delete \(identifiers.count) screenshots from Photos?"
+    }
+
+    func confirm(currentSelection: Set<String>,
+                 delete: (Set<String>) async throws -> Void) async throws {
+        guard identifiers == currentSelection else {
+            throw ScreenshotOCRService.Error.message("The selection changed. Review the screenshots and try again.")
+        }
+        try await delete(identifiers)
+    }
+}
+
 enum ScreenshotOCRService {
+    static func deleteScreenshots(_ identifiers: Set<String>) async throws {
+        guard !identifiers.isEmpty else { return }
+        let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        guard status == .authorized || status == .limited else {
+            throw Error.message("Allow Photos access in System Settings to delete screenshots.")
+        }
+        let result = PHAsset.fetchAssets(withLocalIdentifiers: Array(identifiers), options: nil)
+        let items = result.objects(at: IndexSet(integersIn: 0..<result.count))
+        guard Set(items.map(\.localIdentifier)) == identifiers,
+              items.allSatisfy({ $0.mediaType == .image && $0.mediaSubtypes.contains(.photoScreenshot) && $0.canPerform(.delete) }) else {
+            throw Error.message("Some screenshots are unavailable or cannot be deleted. Refresh the date range and try again.")
+        }
+        try await PHPhotoLibrary.shared().performChanges {
+            PHAssetChangeRequest.deleteAssets(items as NSArray)
+        }
+    }
+
     static func addToAlbum(_ items: [PHAsset]) async throws {
         let fetch = PHAssetCollection.fetchAssetCollections(with: .album, subtype: .albumRegular, options: nil)
         var album: PHAssetCollection?
