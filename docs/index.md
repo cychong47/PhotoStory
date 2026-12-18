@@ -17,6 +17,12 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 <!-- AUTO-GENERATED below this line — edit HISTORY.md instead -->
 
+### v1.21.92
+
+- Welcome screen — enlarge the action icons and reduce their label size by one point.
+
+---
+
 ### v1.21.91
 
 - Blog profile recovery — retry legacy profile migration when the completion flag exists but the new app-group settings still have no profiles.
