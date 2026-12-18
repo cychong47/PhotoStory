@@ -17,6 +17,18 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 <!-- AUTO-GENERATED below this line — edit HISTORY.md instead -->
 
+### v1.21.86
+
+- Mac OCR browser — increase the default screenshot thumbnail size from 140 to 200 points while keeping the 80–240 point slider range.
+
+---
+
+### v1.21.85
+
+- Mac OCR browser — send selected screenshots to Photos in one deletion request without a second confirmation dialog from Photo Story.
+
+---
+
 ### v1.21.84
 
 - OCR screenshot deletion on Mac — select screenshots and confirm deletion from the Photos library with the trash button or ⌘Delete. Saved Markdown notes are preserved.
