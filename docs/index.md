@@ -17,6 +17,12 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 <!-- AUTO-GENERATED below this line — edit HISTORY.md instead -->
 
+### v1.21.84
+
+- OCR screenshot deletion on Mac — select screenshots and confirm deletion from the Photos library with the trash button or ⌘Delete. Saved Markdown notes are preserved.
+
+---
+
 ### v1.21.83
 
 - Mac welcome screen — show the photo-book logo and five compact actions with hover feedback and a distinct photo drop area.
