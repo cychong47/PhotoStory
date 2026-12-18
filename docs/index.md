@@ -17,6 +17,12 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 <!-- AUTO-GENERATED below this line — edit HISTORY.md instead -->
 
+### v1.21.91
+
+- Blog profile recovery — retry legacy profile migration when the completion flag exists but the new app-group settings still have no profiles.
+
+---
+
 ### v1.21.90
 
 - Mac Settings — align Blog, OCR, Remote, and Updates at the top with shared section headings, field labels, and help text. Move System, Light, and Dark to the toolbar beside Settings.
