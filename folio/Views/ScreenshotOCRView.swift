@@ -28,36 +28,77 @@ struct ScreenshotOCRView: View {
         Calendar.current.date(byAdding: .month, value: -max(1, min(windowMonths, 12)), to: endDate) ?? endDate
     }
 
-    var body: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Button(action: onBack) { Label("Back", systemImage: "chevron.left") }.disabled(busy)
-                Spacer()
-                Button { move(-1) } label: { Image(systemName: "chevron.left") }.disabled(busy)
-                Text("\(startDate.formatted(date: .abbreviated, time: .omitted)) – \(endDate.formatted(date: .abbreviated, time: .omitted))")
-                Button { move(1) } label: { Image(systemName: "chevron.right") }.disabled(busy)
-                Spacer()
-                Picker("Model", selection: $model) {
-                    Text("Apple Vision (on-device)").tag("Apple Vision")
-                    Text("OCR Model").tag("OCR Model")
-                }.frame(width: 220)
+    @State private var loading = true
+
+    private var browseBar: some View {
+        LibraryHeader(title: "OCR Screenshots", onBack: onBack) {
+            Picker("Model", selection: $model) {
+                Text("Apple Vision (on-device)").tag("Apple Vision")
+                Text("OCR Model").tag("OCR Model")
+            }.fixedSize()
+        }
+        .disabled(busy)
+    }
+
+    private var dateBar: some View {
+        HStack(spacing: Theme.Layout.gap) {
+            Button { move(-1) } label: { Image(systemName: "chevron.left") }
+                .help("Previous month").accessibilityLabel("Previous month")
+            Text("\(startDate.formatted(date: .abbreviated, time: .omitted)) – \(endDate.formatted(date: .abbreviated, time: .omitted))")
+                .font(.body.weight(.medium)).monospacedDigit()
+            Button { move(1) } label: { Image(systemName: "chevron.right") }
+                .help("Next month").accessibilityLabel("Next month")
+            Spacer()
+            Image(systemName: "minus.magnifyingglass").accessibilityHidden(true)
+            Slider(value: $thumbnailSize, in: 80...240)
+                .frame(width: Theme.Layout.zoomWidth)
+                .accessibilityLabel("Thumbnail size")
+            Image(systemName: "plus.magnifyingglass").accessibilityHidden(true)
+        }
+        .disabled(busy)
+        .padding(.horizontal, Theme.Layout.inset)
+        .padding(.vertical, Theme.Layout.gap)
+    }
+
+    private var batchBar: some View {
+        HStack(spacing: Theme.Layout.gap) {
+            Text("\(selected.count) of \(assets.count) selected")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            if !selected.isEmpty {
+                Button("Clear") { selected.removeAll() }.buttonStyle(.borderless)
             }
-            HStack {
-                Text("\(selected.count) selected · \(assets.count) screenshots")
-                Spacer()
-                Image(systemName: "minus.magnifyingglass")
-                Slider(value: $thumbnailSize, in: 80...240).frame(width: 130)
-                Image(systemName: "plus.magnifyingglass")
-                Button("Compare Both") { Task { await compare() } }.disabled(selected.isEmpty || busy)
-                Button("Preview OCR") { Task { await convert(preview: true) } }
-                    .disabled(selected.isEmpty || busy || model != "Apple Vision")
-                Button("Save Without Preview") { Task { await convert(preview: false) } }
-                    .disabled(selected.isEmpty || busy || model != "Apple Vision")
+            Spacer()
+            Button("Compare Both") { Task { await compare() } }
+                .help("Send selected screenshots to the configured PaddleOCR service and compare with Apple Vision")
+                .disabled(selected.isEmpty)
+            Button("Save Without Preview") { Task { await convert(preview: false) } }
+                .disabled(selected.isEmpty || model != "Apple Vision")
+            Button("Preview OCR") { Task { await convert(preview: true) } }
+                .buttonStyle(.borderedProminent)
+                .disabled(selected.isEmpty || model != "Apple Vision")
+        }
+        .disabled(busy || loading)
+        .padding(.horizontal, Theme.Layout.inset)
+        .padding(.vertical, Theme.Layout.gap)
+        .background(Theme.panel)
+    }
+
+    @ViewBuilder private var gallery: some View {
+        if loading {
+            ProgressView("Loading screenshots…")
+        } else if assets.isEmpty {
+            VStack(spacing: Theme.Layout.gap) {
+                Image(systemName: "text.viewfinder")
+                    .font(.largeTitle).foregroundStyle(Theme.scanTint)
+                Text(message == nil ? "No screenshots in this date range" : "Photos access required")
+                    .font(.headline)
+                Text(message ?? "Use the arrows to browse another month.")
+                    .foregroundStyle(.secondary)
             }
-            if busy { ProgressView() }
-            if let message { Text(message).foregroundStyle(.secondary).textSelection(.enabled) }
+        } else {
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: thumbnailSize), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: thumbnailSize), spacing: Theme.Layout.gap)], spacing: Theme.Layout.gap) {
                     ForEach(assets, id: \.localIdentifier) { asset in
                         ScreenshotThumbnail(asset: asset, size: thumbnailSize, selected: selected.contains(asset.localIdentifier), action: {
                             if selected.contains(asset.localIdentifier) { selected.remove(asset.localIdentifier) }
@@ -65,10 +106,42 @@ struct ScreenshotOCRView: View {
                         }, preview: { photoPreview = OCRPhotoPreview(asset: asset) })
                         .disabled(busy)
                     }
-                }.padding(8)
+                }
+                .padding(.horizontal, Theme.Layout.inset)
+                .padding(.vertical, Theme.Layout.small)
             }
+            .id(endDate)
         }
-        .padding(20)
+    }
+
+    private func statusText(_ text: String) -> some View {
+        let message = Text(text).textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        return ViewThatFits(in: .vertical) {
+            message
+            ScrollView { message }
+        }
+        .frame(maxHeight: Theme.Layout.statusHeight)
+        .padding(Theme.Layout.gap)
+        .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Layout.small))
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            browseBar
+            Divider()
+            dateBar
+            gallery.frame(maxWidth: .infinity, maxHeight: .infinity)
+            if busy {
+                ProgressView().controlSize(.small).padding(Theme.Layout.small)
+            } else if let message, !assets.isEmpty {
+                statusText(message).padding(Theme.Layout.gap)
+            }
+            Divider()
+            batchBar
+        }
+        .background(Theme.background)
         .task { await load() }
         .onChange(of: windowMonths) { _ in Task { await load() } }
         .onChange(of: model) { value in if value == "OCR Model" { showUnavailable = true } }
@@ -93,9 +166,13 @@ struct ScreenshotOCRView: View {
         }
         .sheet(isPresented: $showingPreview) {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Review OCR Text").font(.title2)
+                HStack {
+                    Text("Review OCR Text").font(.title2.weight(.semibold))
+                    Spacer()
+                    Text(previewItems.count == 1 ? "1 note" : "\(previewItems.count) notes").foregroundStyle(.secondary)
+                }
                 Text("Edit the text before saving. No files are created until you save.").foregroundStyle(.secondary)
-                if let message { Text(message).foregroundStyle(.secondary).textSelection(.enabled) }
+                if let message { statusText(message) }
                 ScrollView {
                     ForEach($previewItems) { $item in
                         VStack(alignment: .leading) {
@@ -108,9 +185,14 @@ struct ScreenshotOCRView: View {
                 HStack {
                     Spacer()
                     Button("Cancel") { showingPreview = false; previewItems = [] }.disabled(busy)
-                    Button("Save Notes") { Task { await savePreview() } }.disabled(busy || previewItems.isEmpty)
+                    Button("Save Notes") { Task { await savePreview() } }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(busy || previewItems.isEmpty)
                 }
-            }.padding(20).frame(minWidth: 700, minHeight: 500)
+            }
+            .padding(Theme.Layout.inset).frame(minWidth: 700, minHeight: 500)
+            .background(Theme.background)
+            .interactiveDismissDisabled(busy)
         }
         .sheet(item: $photoPreview) { preview in
             OCRPhotoPreviewView(asset: preview.asset) { photoPreview = nil }
@@ -142,6 +224,8 @@ struct ScreenshotOCRView: View {
     @MainActor private func load() async {
         generation += 1
         let request = generation
+        loading = true
+        defer { if request == generation { loading = false } }
         selected.removeAll()
         message = nil
         let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
@@ -194,7 +278,7 @@ struct ScreenshotOCRView: View {
             message = failures.isEmpty ? nil : failures.joined(separator: "\n")
             showingPreview = true
         } else {
-            message = "Created \(successes.count) note(s)." + (failures.isEmpty ? "" : "\n" + failures.joined(separator: "\n"))
+            message = (successes.count == 1 ? "Created 1 note." : "Created \(successes.count) notes.") + (failures.isEmpty ? "" : "\n" + failures.joined(separator: "\n"))
         }
     }
 
@@ -218,7 +302,7 @@ struct ScreenshotOCRView: View {
             catch { failures.append("Could not add converted screenshots to OCR album: \(error.localizedDescription)") }
         }
         previewItems = remaining
-        message = "Created \(successes.count) note(s)." + (failures.isEmpty ? "" : "\n" + failures.joined(separator: "\n"))
+        message = (successes.count == 1 ? "Created 1 note." : "Created \(successes.count) notes.") + (failures.isEmpty ? "" : "\n" + failures.joined(separator: "\n"))
         if remaining.isEmpty { showingPreview = false }
     }
 
@@ -344,10 +428,18 @@ private struct ScreenshotThumbnail: View {
                     .clipped().allowsHitTesting(false)
                 }
                 .frame(height: size)
-                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, .blue).padding(6).allowsHitTesting(false) }
+                if selected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title2).foregroundStyle(.white, Theme.selection)
+                        .background(.white, in: Circle())
+                        .padding(Theme.Layout.small).allowsHitTesting(false)
+                }
             }
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.gap))
             .contentShape(Rectangle())
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(selected ? Color.accentColor : .clear, lineWidth: 3).allowsHitTesting(false))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Layout.gap)
+                .strokeBorder(selected ? Theme.selection : Theme.hairline, lineWidth: selected ? 3 : 1)
+                .allowsHitTesting(false))
         }
         .buttonStyle(.plain)
         .simultaneousGesture(TapGesture(count: 2).onEnded { preview() })

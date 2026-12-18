@@ -34,4 +34,29 @@ enum Theme {
 
     /// Muted blue accent — same in both modes
     static let accent = Color(red: 0.31, green: 0.56, blue: 0.95)
+
+    static let hairline = Color(nsColor: .separatorColor)
+    static let selection = Color.accentColor
+    static let brandGround = Color(red: 0.99, green: 0.94, blue: 0.85)
+    static let photoTint = Color(nsColor: .systemTeal)
+    static let composeTint = Color.blue
+    static let scanTint = Color(nsColor: .systemPurple)
+    static let libraryTint = Color.orange
+    static let curateTint = Color.green
+    static let shadow = Color.black.opacity(0.06)
+
+    enum Layout {
+        static let small: CGFloat = 6
+        static let gap: CGFloat = 12
+        static let inset: CGFloat = 20
+        static let radius: CGFloat = 14
+        static let actionHeight: CGFloat = 104
+        static let actionWidth: CGFloat = 724
+        static let brandSize: CGFloat = 56
+        static let symbolSize: CGFloat = 28
+        static let iconBox: CGFloat = 46
+        static let dateWidth: CGFloat = 100
+        static let zoomWidth: CGFloat = 112
+        static let statusHeight: CGFloat = 74
+    }
 }

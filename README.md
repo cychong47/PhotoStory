@@ -3,11 +3,19 @@
 A native macOS app for creating [Hugo](https://gohugo.io/) blog posts from photos.
 Drag photos from Photos.app or Finder, write a post in the split-view editor, and save directly to your Hugo site repo.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/welcome-dark.png">
+  <img src="docs/images/welcome-light.png" alt="Photo Story welcome screen with five actions in a single row and a Resume Curation shortcut" width="800">
+</picture>
+
 For contributors and operators: [Architecture](docs/architecture.md) · [Development and testing](docs/development.md) · [Operations](docs/operations.md) · [Security and data handling](docs/security.md).
 
 ---
 
 ## Features
+
+- **Mac navigation** — five welcome actions in one row, a dedicated photo drop area, and consistent navigation in Browse Posts and OCR Screenshots
+- **OCR batch controls** — track the selection count, clear the selection, preview text, or save directly from the fixed action bar
 
 - **Web favicon** — the remote interface displays the Photo Story photo-book icon in browser tabs
 - **Screenshot OCR** — select screenshots, preview and save recognized text, compare OCR engines, and see clear errors for missing content folders
@@ -176,7 +184,7 @@ Choose a date range, scan, select photos from one or more events, and create a d
 
 ### Screenshot OCR
 
-Choose **OCR Screenshots** on the main screen, navigate the date range, and select screenshots. On Mac, double-click a screenshot to view its full-resolution current image and use the zoom slider to read detail. Choose **Preview OCR** to review and edit the recognized text before saving, or **Save Without Preview** to write notes immediately. The web interface offers the same text-preview options; save each preview separately. Each note is saved in the active blog's content folder as `OCR <original filename>.md`, and successfully saved screenshots are added to the Photos album **OCR**. Previewing alone creates no files or album entries. Existing notes are never overwritten. Photos access is required, including iCloud access for screenshots stored in iCloud. Set the date window from one to twelve months in Settings → OCR; the arrows shift it by one month. Thumbnail size affects the display only.
+Choose **OCR Screenshots** on the main screen, navigate the date range, and select screenshots. On Mac, use **Clear** to deselect all screenshots. Double-click a screenshot to view its full-resolution current image and use the zoom slider to read detail. Choose **Preview OCR** to review and edit the recognized text before saving, or **Save Without Preview** to write notes immediately. The web interface offers the same text-preview options; save each preview separately. Each note is saved in the active blog's content folder as `OCR <original filename>.md`, and successfully saved screenshots are added to the Photos album **OCR**. Previewing alone creates no files or album entries. Existing notes are never overwritten. Photos access is required, including iCloud access for screenshots stored in iCloud. Set the date window from one to twelve months in Settings → OCR; the arrows shift it by one month. Thumbnail size affects the display only.
 
 Use **Compare Both** to view the Apple Vision and PaddleOCR-VL results and elapsed times without saving notes or changing the album. Configure a running PaddleOCR-VL service's full `/layout-parsing` URL in Settings → OCR on the Mac (default `http://127.0.0.1:8080/layout-parsing`). The service must be installed and started separately; screenshots are sent to that endpoint. The web interface provides screenshot browsing, Apple Vision conversion, and comparison using the Mac's settings and service.
 

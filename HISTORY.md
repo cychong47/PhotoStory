@@ -4,6 +4,11 @@
 
 ## Released
 
+### v1.21.83
+- Mac welcome screen — show the photo-book logo and five compact actions with hover feedback and a distinct photo drop area.
+- Screenshot OCR — keep selection counts and batch actions visible, clear selections in one click, and scroll through long save reports.
+- Browse Posts — align navigation with OCR, show the post count, and highlight the row under the pointer.
+
 ### v1.21.82
 - Image export privacy — stop when metadata removal fails and use the same image processing for curation and the editor.
 - Post and media protection — keep same-named imports separate, refuse conflicting new posts and media exports, and preserve published images during date changes and draft cleanup.

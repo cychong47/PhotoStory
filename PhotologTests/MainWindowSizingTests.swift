@@ -1,4 +1,5 @@
 import CoreGraphics
+import SwiftUI
 import XCTest
 @testable import Photolog
 
@@ -37,5 +38,19 @@ final class MainWindowSizingTests: XCTestCase {
 
     func testWelcomeSizeLeavesRoomForBottomAccessBanner() {
         XCTAssertGreaterThanOrEqual(MainWindowSizing.welcomeSize.height, 500)
+    }
+
+    @MainActor func testWelcomeRendersInBothAppearances() throws {
+        XCTAssertNotNil(WelcomeView.bookIcon)
+        let store = PostDraftStore(storageURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let size = MainWindowSizing.welcomeSize
+        for mode in [ColorScheme.light, .dark] {
+            let welcome = WelcomeView(hasCurationSession: true)
+                .environmentObject(PendingPost()).environmentObject(store)
+                .frame(width: size.width, height: size.height).environment(\.colorScheme, mode)
+            let image = try XCTUnwrap(ImageRenderer(content: welcome).cgImage)
+            XCTAssertEqual(image.width, Int(size.width))
+            XCTAssertEqual(image.height, Int(size.height))
+        }
     }
 }

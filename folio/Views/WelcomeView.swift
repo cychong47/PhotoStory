@@ -14,50 +14,48 @@ struct WelcomeView: View {
     @State private var showCancelConfirm = false
     @State private var photosStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
 
+    static let bookIcon = Bundle.main.url(forResource: "PhotoStoryFavicon", withExtension: "png")
+        .flatMap { NSImage(contentsOf: $0) }
+
     var body: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-
-            VStack(spacing: 18) {
-                Text("Photo Story")
-                    .font(.largeTitle.weight(.semibold))
-                    .foregroundStyle(.primary)
-
-                LazyVGrid(columns: actionColumns, spacing: 10) {
-                    DropActionTile(isTargeted: isDragTargeted)
-
-                    WelcomeActionTile(
-                        title: "New Post",
-                        systemImage: "square.and.pencil",
-                        action: startTextPost
-                    )
-                    .keyboardShortcut("n", modifiers: .command)
-
-                    WelcomeActionTile(
-                        title: "OCR Screenshots",
-                        systemImage: "text.viewfinder",
-                        action: { onOCR?() }
-                    )
-
-                    WelcomeActionTile(
-                        title: "Browse Posts",
-                        systemImage: "doc.text.magnifyingglass",
-                        action: { onBrowse?() }
-                    )
-                    .keyboardShortcut("b", modifiers: .command)
-
-                    WelcomeActionTile(
-                        title: "Curate Photos",
-                        systemImage: "rectangle.stack.badge.person.crop",
-                        action: { onCurate?() }
-                    )
-                    .keyboardShortcut("k", modifiers: .command)
-
+        VStack(spacing: 0) {
+            Spacer()
+            VStack(spacing: Theme.Layout.inset) {
+                HStack(spacing: Theme.Layout.gap) {
+                    if let icon = Self.bookIcon {
+                        Image(nsImage: icon)
+                            .resizable().interpolation(.high).scaledToFit()
+                            .frame(width: Theme.Layout.brandSize, height: Theme.Layout.brandSize)
+                            .background(Theme.brandGround, in: RoundedRectangle(cornerRadius: Theme.Layout.radius))
+                            .accessibilityHidden(true)
+                    }
+                    Text("Photo Story")
+                        .font(.system(.largeTitle, design: .rounded).weight(.bold))
                 }
-                .frame(maxWidth: 720)
+                HStack(spacing: Theme.Layout.gap) {
+                    ActionFace(title: isDragTargeted ? "Drop Photos" : "Drag Photos",
+                               symbol: isDragTargeted ? "tray.and.arrow.down.fill" : "photo.on.rectangle.angled",
+                               tint: Theme.photoTint, dropTarget: true, highlighted: isDragTargeted)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityHint("Drop photos anywhere in this window.")
+                        .help("Drag photos here from Photos or Finder")
+                    WelcomeActionTile(title: "New Post", symbol: "square.and.pencil", tint: Theme.composeTint,
+                                      action: startTextPost)
+                        .keyboardShortcut("n", modifiers: .command)
+                        .help("New Post (⌘N)")
+                    WelcomeActionTile(title: "OCR Screenshots", symbol: "text.viewfinder", tint: Theme.scanTint) { onOCR?() }
+                        .help("Recognize text in screenshots")
+                    WelcomeActionTile(title: "Browse Posts", symbol: "doc.text.magnifyingglass", tint: Theme.libraryTint) { onBrowse?() }
+                        .keyboardShortcut("b", modifiers: .command)
+                        .help("Browse Posts (⌘B)")
+                    WelcomeActionTile(title: "Curate Photos", symbol: "photo.stack", tint: Theme.curateTint) { onCurate?() }
+                        .keyboardShortcut("k", modifiers: .command)
+                        .help("Curate Photos (⌘K)")
+                }
+                .frame(maxWidth: Theme.Layout.actionWidth)
 
                 if hasSecondaryActions {
-                    HStack(spacing: 18) {
+                    HStack(spacing: Theme.Layout.inset) {
                         if postDraftStore.latestDraftID != nil {
                             Button {
                                 onResumeDraft?()
@@ -75,40 +73,36 @@ struct WelcomeView: View {
                             }
                         }
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.plain)
                     .font(.callout.weight(.medium))
                     .foregroundStyle(Theme.accent)
-                    .focusable(false)
                 }
             }
-            .padding(.horizontal, 40)
-            .padding(.bottom, 30)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(
-                RoundedRectangle(cornerRadius: 20)
-                    .strokeBorder(
-                        isDragTargeted ? Theme.accent : Color.clear,
-                        style: StrokeStyle(lineWidth: 2, dash: [8, 4])
-                    )
-                    .padding(20)
-                    .animation(.easeInOut(duration: 0.15), value: isDragTargeted)
-            )
-
-            VStack {
-                Spacer()
-                if photosStatus != .authorized && photosStatus != .limited {
-                    PhotosAccessBanner(status: photosStatus) {
-                        photosStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
-                    }
-                }
-                if pendingPost.lastPublished != nil {
-                    Button("Cancel last post") { showCancelConfirm = true }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.red.opacity(0.7))
-                        .font(.callout)
-                        .padding(.bottom, 20)
+            .padding(Theme.Layout.inset)
+            Spacer()
+            if pendingPost.lastPublished != nil {
+                Button("Cancel last post", role: .destructive) { showCancelConfirm = true }
+                    .buttonStyle(.borderless)
+                    .padding(.bottom, Theme.Layout.inset)
+            }
+            if photosStatus != .authorized && photosStatus != .limited {
+                PhotosAccessBanner(status: photosStatus) {
+                    photosStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
                 }
             }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.background)
+        .overlay {
+            if isDragTargeted {
+                RoundedRectangle(cornerRadius: Theme.Layout.radius)
+                    .strokeBorder(Theme.photoTint, style: StrokeStyle(lineWidth: 2, dash: [8, 4]))
+                    .padding(Theme.Layout.gap)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            photosStatus = PHPhotoLibrary.authorizationStatus(for: .readWrite)
         }
         .confirmationDialog("Cancel last post?", isPresented: $showCancelConfirm, titleVisibility: .visible) {
             Button("Delete Files", role: .destructive) { cancelLastPost() }
@@ -116,10 +110,6 @@ struct WelcomeView: View {
         } message: {
             Text("The markdown file and imported images will be permanently deleted.")
         }
-    }
-
-    private var actionColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(minimum: 100, maximum: 150), spacing: 10), count: 5)
     }
 
     private var hasSecondaryActions: Bool {
@@ -147,68 +137,51 @@ struct WelcomeView: View {
     }
 }
 
-private struct DropActionTile: View {
-    let isTargeted: Bool
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: isTargeted ? "tray.and.arrow.down.fill" : "photo.on.rectangle.angled")
-                .font(.system(size: 32, weight: .light))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(isTargeted ? Theme.accent : Color.secondary)
-                .frame(height: 36)
-            Text(isTargeted ? "Drop Photos" : "Drag Photos")
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(.primary)
-        }
-        .frame(maxWidth: .infinity, minHeight: 116)
-        .padding(.horizontal, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(isTargeted ? Theme.accent.opacity(0.12) : Theme.card)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(
-                    isTargeted ? Theme.accent : Color.secondary.opacity(0.12),
-                    style: StrokeStyle(lineWidth: isTargeted ? 2 : 1, dash: isTargeted ? [8, 4] : [])
-                )
-        )
-        .animation(.easeInOut(duration: 0.15), value: isTargeted)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Drag Photos. Drop photos anywhere in the window.")
-    }
-}
-
 private struct WelcomeActionTile: View {
     let title: String
-    let systemImage: String
+    let symbol: String
+    let tint: Color
     let action: () -> Void
+    @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 32, weight: .light))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Theme.accent)
-                    .frame(height: 36)
-                Text(title)
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity, minHeight: 116)
-            .padding(.horizontal, 10)
-            .background(Theme.card, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(Color.secondary.opacity(0.12), lineWidth: 1)
-            )
+            ActionFace(title: title, symbol: symbol, tint: tint, highlighted: hovering)
         }
         .buttonStyle(.plain)
-        .focusable(false)
+        .onHover { hovering = $0 }
+    }
+}
+
+private struct ActionFace: View {
+    let title: String
+    let symbol: String
+    let tint: Color
+    var dropTarget = false
+    let highlighted: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Layout.radius, style: .continuous)
+        VStack(spacing: Theme.Layout.small) {
+            Image(systemName: symbol)
+                .font(.system(size: Theme.Layout.symbolSize, weight: .medium))
+                .symbolRenderingMode(.monochrome)
+                .foregroundStyle(tint)
+                .frame(width: Theme.Layout.iconBox, height: Theme.Layout.iconBox)
+                .background(tint.opacity(0.11), in: Circle())
+                .accessibilityHidden(true)
+            Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.9)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: Theme.Layout.actionHeight)
+        .background(shape.fill(Theme.card).shadow(color: Theme.shadow, radius: 3, y: 2))
+        .overlay {
+            shape.fill(tint.opacity(highlighted ? 0.08 : 0))
+            shape.strokeBorder(highlighted ? tint : (dropTarget ? tint.opacity(0.65) : Theme.hairline.opacity(0.55)),
+                               style: StrokeStyle(lineWidth: 1, dash: dropTarget ? [5, 4] : []))
+        }
+        .contentShape(shape)
+        .animation(.easeOut(duration: 0.14), value: highlighted)
     }
 }
 
@@ -238,9 +211,9 @@ private struct PhotosAccessBanner: View {
     private var message: String {
         switch status {
         case .denied, .restricted:
-            return "Photos access is denied. Enable it in System Settings → Privacy & Security → Photos to detect screenshot dates automatically."
+            return "Photos access is denied. Enable it in System Settings → Privacy & Security → Photos."
         default:
-            return "Grant Photos access so Photo Story can detect the correct date for screenshots and downloaded images."
+            return "Allow Photos access to curate photos, browse screenshots, and read capture dates."
         }
     }
 

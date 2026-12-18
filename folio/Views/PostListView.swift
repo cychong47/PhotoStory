@@ -19,40 +19,17 @@ struct PostListView: View {
     }
 
     private var headerBar: some View {
-        HStack {
-            Button(action: onBack) {
-                HStack(spacing: 4) {
-                    Image(systemName: "chevron.left")
-                        .font(.callout.weight(.semibold))
-                    Text("Back")
-                        .font(.callout)
-                }
+        LibraryHeader(title: "Browse Posts", onBack: onBack) {
+            if !isLoading && !posts.isEmpty {
+                Text(posts.count == 1 ? "1 post" : "\(posts.count) posts")
+                    .foregroundStyle(.secondary)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(Theme.accent)
-            .focusable(false)
-
-            Spacer()
-
-            Text("Browse Posts")
-                .font(.headline)
-
-            Spacer()
-
-            Button {
-                loadPosts()
-            } label: {
-                Image(systemName: "arrow.clockwise")
-                    .font(.callout)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            .disabled(isLoading)
-            .focusable(false)
+            Button(action: loadPosts) { Image(systemName: "arrow.clockwise") }
+                .buttonStyle(.borderless)
+                .help("Refresh posts")
+                .accessibilityLabel("Refresh posts")
+                .disabled(isLoading || settings.contentPath.isEmpty)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(Theme.panel)
     }
 
     @ViewBuilder
@@ -60,19 +37,20 @@ struct PostListView: View {
         if settings.contentPath.isEmpty {
             placeholder("Configure a blog profile in Settings first.")
         } else if isLoading {
-            ProgressView()
+            ProgressView("Loading posts…")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Theme.background)
         } else if posts.isEmpty {
             placeholder("No posts found in \(settings.contentPath)")
         } else {
             List(posts) { post in
-                PostRowView(post: post)
-                    .contentShape(Rectangle())
-                    .onTapGesture { onSelect(post) }
-                    .listRowBackground(Theme.background)
-                    .listRowSeparatorTint(Color.secondary.opacity(0.2))
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                Button { onSelect(post) } label: {
+                    PostRowView(post: post)
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(Theme.background)
+                .listRowSeparatorTint(Theme.hairline)
+                .listRowInsets(EdgeInsets(top: 0, leading: Theme.Layout.gap, bottom: 0, trailing: Theme.Layout.gap))
             }
             .listStyle(.plain)
             .background(Theme.background)
@@ -83,6 +61,8 @@ struct PostListView: View {
     private func placeholder(_ message: String) -> some View {
         VStack {
             Spacer()
+            Image(systemName: "doc.text.magnifyingglass")
+                .font(.largeTitle).foregroundStyle(Theme.libraryTint)
             Text(message)
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -112,6 +92,7 @@ struct PostListView: View {
 
 private struct PostRowView: View {
     let post: PostSummary
+    @State private var hovering = false
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -121,14 +102,15 @@ private struct PostRowView: View {
     }()
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Theme.Layout.gap) {
             Text(Self.dateFormatter.string(from: post.date))
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .frame(width: 84, alignment: .leading)
+                .frame(width: Theme.Layout.dateWidth, alignment: .leading)
 
             Text(post.title)
-                .font(.callout.weight(.medium))
+                .font(.body.weight(.medium))
+                .layoutPriority(1)
                 .lineLimit(1)
 
             if post.isDraft {
@@ -151,7 +133,7 @@ private struct PostRowView: View {
                     .clipShape(Capsule())
             }
 
-            ForEach(post.categories, id: \.self) { cat in
+            ForEach(post.categories.prefix(2), id: \.self) { cat in
                 Text(cat)
                     .font(.caption2.weight(.medium))
                     .padding(.horizontal, 7)
@@ -160,8 +142,20 @@ private struct PostRowView: View {
                     .clipShape(Capsule())
             }
 
+            if post.categories.count > 2 {
+                Text("+\(post.categories.count - 2)").font(.caption).foregroundStyle(.secondary)
+                    .help(post.categories.dropFirst(2).joined(separator: ", "))
+            }
             Spacer()
+            Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                .foregroundStyle(hovering ? Theme.selection : Color.secondary)
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 6)
+        .lineLimit(1)
+        .padding(.vertical, Theme.Layout.gap)
+        .padding(.horizontal, Theme.Layout.small)
+        .background(hovering ? Theme.chipBg : Color.clear, in: RoundedRectangle(cornerRadius: Theme.Layout.small))
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
     }
 }

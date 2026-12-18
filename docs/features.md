@@ -6,7 +6,14 @@ description: Full feature list for Photo Story — a native macOS app for creati
 
 # Features
 
+## Mac navigation
+
+- The welcome screen groups five actions in one row and highlights the photo drop area while dragging.
+- Browse Posts and OCR Screenshots share a navigation bar. The post list shows the total count and highlights the row under the pointer.
+
 ## Screenshot OCR
+
+- The Mac action bar keeps the selection count, Clear, comparison, preview, and save controls visible while scrolling.
 
 - Browse and select screenshots by date and convert them into Markdown notes with on-device Apple Vision; converted images are added to an OCR album.
 - Preview and edit OCR text before saving, or save immediately, in the Mac and web interfaces.
