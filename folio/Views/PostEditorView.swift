@@ -104,10 +104,7 @@ struct PostEditorView: View {
         settings.knownTags.filter { !pendingPost.tags.contains($0) }
     }
 
-    private var stagingDirectory: URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return appSupport.appendingPathComponent("Photolog/pending", isDirectory: true)
-    }
+    private var stagingDirectory: URL { ExportedPhoto.stagingDirectory }
 
     private var visibleWritingIssues: [WritingIssue] {
         writingIssues.filter { !ignoredWritingIssueIDs.contains($0.id) }
@@ -942,7 +939,7 @@ struct PostEditorView: View {
     /// Removes a photo from the strip and its ref from the body.
     /// The staging file is kept until Reset (deferred deletion).
     private func removePhoto(_ photo: ExportedPhoto) {
-        pendingDeletion.append(photo.localURL)
+        if photo.isStaged { pendingDeletion.append(photo.localURL) }
         pendingPost.photos.removeAll { $0.id == photo.id }
         pendingPost.markdownBody = MarkdownGenerator.removePhotoRef(
             photo: photo, from: pendingPost.markdownBody)
@@ -982,11 +979,16 @@ struct PostEditorView: View {
                 let videoExts: Set<String> = ["mp4", "mov", "webm"]
                 for url in urls {
                     let exifDate = PhotoExporter.readDate(from: url)
-                    let filename = PhotoExporter.exportedFilename(
+                    let requested = PhotoExporter.exportedFilename(
                         originalName: url.lastPathComponent, date: exifDate)
-                    let dest = stagingDir.appendingPathComponent(filename)
-                    try? FileManager.default.removeItem(at: dest)
-                    try? FileManager.default.copyItem(at: url, to: dest)
+                    let dest: URL
+                    do {
+                        dest = try MediaStaging.stage(url, named: requested, in: stagingDir)
+                    } catch {
+                        DispatchQueue.main.async { publishError = error.localizedDescription }
+                        continue
+                    }
+                    let filename = dest.lastPathComponent
                     let resolvedPrefix = AppSettings.resolveSubpath(urlPrefix, for: exifDate)
                     let slash = resolvedPrefix.hasSuffix("/") ? resolvedPrefix : resolvedPrefix + "/"
                     let sub = AppSettings.resolveSubpath(imagesSubpath, for: exifDate)
@@ -1064,10 +1066,6 @@ struct PostEditorView: View {
         }
         let date = pendingPost.postDate
         do {
-            // When re-editing, images are already in place — skip copying.
-            let imageURLs = isReEditing
-                ? []
-                : (try PhotoExporter.copyPendingToStatic(photos: pendingPost.photos, settings: settings))
             let generatedContent = MarkdownGenerator.frontmatter(
                 title: pendingPost.title,
                 date: date,
@@ -1085,18 +1083,22 @@ struct PostEditorView: View {
                 }
                 fullContent = updated
             } else { fullContent = generatedContent }
-            let mdURL: URL
-            if let existingURL = pendingPost.existingFileURL {
+            let mdURL = try pendingPost.existingFileURL ?? MarkdownGenerator.newPostURL(
+                filename: fullFilename, date: date, settings: settings)
+            let previous = pendingPost.lastPublished
+            if !isReEditing, previous?.markdownURL != mdURL, FileManager.default.fileExists(atPath: mdURL.path) {
+                publishError = "A post named \(mdURL.lastPathComponent) already exists. Choose another slug or open the existing post."
+                return false
+            }
+            var imageURLs = try PhotoExporter.exportStagedPhotos(photos: pendingPost.photos, settings: settings)
+            if isReEditing {
                 fileWatcher.ignoreNextChange()
-                try MarkdownGenerator.write(content: fullContent, to: existingURL)
-                mdURL = existingURL
+                try MarkdownGenerator.write(content: fullContent, to: mdURL)
             } else {
-                mdURL = try MarkdownGenerator.write(
-                    content: fullContent,
-                    filename: fullFilename,
-                    date: date,
-                    settings: settings
-                )
+                try MarkdownGenerator.saveNewPost(content: fullContent, to: mdURL, previousSave: previous?.markdownURL)
+                if let previous, previous.markdownURL == mdURL {
+                    imageURLs = Array(Set(previous.imageURLs + imageURLs))
+                }
             }
             pendingPost.lastPublished = PublishedRecord(
                 markdownURL: mdURL,
@@ -1134,48 +1136,20 @@ struct PostEditorView: View {
     }
 
     private func applyDateOverride(_ newDate: Date) {
-        let fm = FileManager.default
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd"
-        let newDateStr = f.string(from: newDate)
-
-        var updatedPhotos: [ExportedPhoto] = []
-        for photo in pendingPost.photos {
-            // Photo filenames are always "YYYY-MM-DD-name.ext" (11-char prefix)
-            let rest = photo.filename.count > 11 ? String(photo.filename.dropFirst(11)) : photo.filename
-            let newFilename = "\(newDateStr)-\(rest)"
-            let newLocalURL = photo.localURL.deletingLastPathComponent()
-                .appendingPathComponent(newFilename)
-
-            if photo.localURL.path != newLocalURL.path {
-                try? fm.moveItem(at: photo.localURL, to: newLocalURL)
-            }
-
-            let newMarkdownPath = buildMarkdownPath(filename: newFilename, date: newDate)
-            pendingPost.markdownBody = pendingPost.markdownBody
-                .replacingOccurrences(of: photo.markdownPath, with: newMarkdownPath)
-
-            updatedPhotos.append(ExportedPhoto(
-                filename: newFilename,
-                markdownPath: newMarkdownPath,
-                localURL: newLocalURL,
-                exifDate: photo.exifDate
-            ))
+        guard let profile = settings.activeProfile else { return }
+        // Change export destinations only. Existing links and staged source files stay in place.
+        let updated = pendingPost.photos.map { $0.dated(newDate, profile: profile) }
+        guard Set(updated.map(\.markdownPath)).count == updated.count else {
+            publishError = "Changing the date would give two photos the same path."
+            return
         }
-
-        pendingPost.photos = updatedPhotos
+        var body = pendingPost.markdownBody
+        for (old, new) in zip(pendingPost.photos, updated) where old.markdownPath != new.markdownPath {
+            body = body.replacingOccurrences(of: old.markdownPath, with: new.markdownPath)
+        }
+        pendingPost.markdownBody = body
+        pendingPost.photos = updated
         pendingPost.dateOverride = newDate
-    }
-
-    /// Replicates DropTargetView's buildMarkdownPath logic using current settings.
-    private func buildMarkdownPath(filename: String, date: Date) -> String {
-        let prefix = settings.imageURLPrefix
-        let resolvedPrefix = AppSettings.resolveSubpath(prefix, for: date)
-        let slash = resolvedPrefix.hasSuffix("/") ? resolvedPrefix : resolvedPrefix + "/"
-        let sub = AppSettings.resolveSubpath(settings.staticImagesSubpath, for: date)
-        if sub.isEmpty { return "\(slash)\(filename)" }
-        let subSlash = sub.hasSuffix("/") ? sub : sub + "/"
-        return "\(slash)\(subSlash)\(filename)"
     }
 
     private func deleteStagingFiles() {
@@ -1183,7 +1157,7 @@ struct PostEditorView: View {
         // Delete files deferred from remove actions
         for url in pendingDeletion { try? fm.removeItem(at: url) }
         pendingDeletion = []
-        for photo in pendingPost.photos {
+        for photo in pendingPost.photos where photo.isStaged {
             try? fm.removeItem(at: photo.localURL)
         }
         if let contents = try? fm.contentsOfDirectory(atPath: stagingDirectory.path),

@@ -7,6 +7,30 @@ struct ExportedPhoto: Identifiable, Codable, Equatable {
     let localURL: URL           // file URL in App Group /pending/
     let exifDate: Date
     var isVideo: Bool = false
+    var exportDate: Date? = nil
+
+    static var stagingDirectory: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Photolog/pending", isDirectory: true)
+    }
+
+    // Older drafts contain both staging paths and references into live Hugo sites.
+    var isStaged: Bool {
+        let parent = localURL.deletingLastPathComponent().standardizedFileURL.path
+        return parent == Self.stagingDirectory.standardizedFileURL.path ||
+            parent == SharedContainerService.pendingDirectoryURL?.standardizedFileURL.path
+    }
+
+    func dated(_ date: Date, profile: BlogProfile) -> ExportedPhoto {
+        guard isStaged else { return self }
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        let rest = filename.count > 11 ? String(filename.dropFirst(11)) : filename
+        let name = formatter.string(from: date) + "-" + rest
+        let path = CurationStore.curationMarkdownImagePath(filename: name, captureDate: date, profile: profile)
+        return ExportedPhoto(filename: name, markdownPath: path, localURL: localURL,
+                             exifDate: exifDate, isVideo: isVideo, exportDate: date)
+    }
 }
 
 struct PendingPostMetadata: Codable {

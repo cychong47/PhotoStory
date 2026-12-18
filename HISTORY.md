@@ -4,6 +4,11 @@
 
 ## Released
 
+### v1.21.82
+- Image export privacy — stop when metadata removal fails and use the same image processing for curation and the editor.
+- Post and media protection — keep same-named imports separate, refuse conflicting new posts and media exports, and preserve published images during date changes and draft cleanup.
+- Existing post edits — export newly attached media when saving edits while keeping existing image links in place.
+
 ### v1.21.81
 - OCR save and settings migration — report missing content folders clearly, recover legacy profiles, and isolate test settings (closes #40)
 

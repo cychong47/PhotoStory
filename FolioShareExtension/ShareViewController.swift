@@ -55,10 +55,8 @@ class ShareViewController: NSViewController {
                 let originalName = url.lastPathComponent.isEmpty ? "photo.\(url.pathExtension)" : url.lastPathComponent
                 let filename = PhotoExporter.exportedFilename(originalName: originalName, date: exifDate)
 
-                let destURL = pendingDir.appendingPathComponent(filename)
                 do {
-                    try? FileManager.default.removeItem(at: destURL)
-                    try FileManager.default.copyItem(at: url, to: destURL)
+                    let filename = try MediaStaging.stage(url, named: filename, in: pendingDir).lastPathComponent
 
                     // Read image URL prefix from shared defaults
                     let defaults = UserDefaults(suiteName: self.appGroupID)

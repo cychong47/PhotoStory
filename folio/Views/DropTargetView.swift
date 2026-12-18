@@ -18,10 +18,7 @@ class DropTargetView: NSView {
         return q
     }()
 
-    private var stagingDirectory: URL {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return appSupport.appendingPathComponent("Photolog/pending", isDirectory: true)
-    }
+    private var stagingDirectory: URL { ExportedPhoto.stagingDirectory }
 
     private var activeProfile: BlogProfile? {
         let defaults = UserDefaults(suiteName: Constants.appGroupID)
@@ -144,13 +141,10 @@ class DropTargetView: NSView {
                 guard error == nil else { return }
 
                 let exifDate = PhotoExporter.readDate(from: url)
-                let filename = PhotoExporter.exportedFilename(
+                let requested = PhotoExporter.exportedFilename(
                     originalName: url.lastPathComponent, date: exifDate)
-                let dest = stagingDir.appendingPathComponent(filename)
-
-                if url.path != dest.path {
-                    try? FileManager.default.moveItem(at: url, to: dest)
-                }
+                guard let dest = try? MediaStaging.stage(url, named: requested, in: stagingDir, move: true) else { return }
+                let filename = dest.lastPathComponent
 
                 let mdPath = DropTargetView.buildMarkdownPath(
                     filename: filename, date: exifDate, prefix: urlPrefix, subpath: imagesSubpath)
@@ -177,11 +171,14 @@ class DropTargetView: NSView {
             var photos: [ExportedPhoto] = []
             for (index, url) in urls.enumerated() {
                 let exifDate = PhotoExporter.readDate(from: url)
-                let filename = PhotoExporter.exportedFilename(
+                let requested = PhotoExporter.exportedFilename(
                     originalName: url.lastPathComponent, date: exifDate)
-                let dest = stagingDir.appendingPathComponent(filename)
-                try? FileManager.default.removeItem(at: dest)
-                try? FileManager.default.copyItem(at: url, to: dest)
+                defer {
+                    let completed = index + 1
+                    DispatchQueue.main.async { [weak self] in self?.onProgress?(completed, total) }
+                }
+                guard let dest = try? MediaStaging.stage(url, named: requested, in: stagingDir) else { continue }
+                let filename = dest.lastPathComponent
                 let mdPath = DropTargetView.buildMarkdownPath(
                     filename: filename, date: exifDate, prefix: urlPrefix, subpath: imagesSubpath)
                 let videoExts = Set(["mp4","mov","webm"])
@@ -189,8 +186,6 @@ class DropTargetView: NSView {
                 let photo = ExportedPhoto(filename: filename, markdownPath: mdPath,
                                           localURL: dest, exifDate: exifDate, isVideo: isVideo)
                 photos.append(photo)
-                let completed = index + 1
-                DispatchQueue.main.async { [weak self] in self?.onProgress?(completed, total) }
             }
             DispatchQueue.main.async {
                 self?.onFilesDropped?(photos.sorted { $0.filename < $1.filename })

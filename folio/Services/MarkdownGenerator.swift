@@ -192,7 +192,8 @@ enum MarkdownGenerator {
         try content.write(to: url, atomically: true, encoding: .utf8)
     }
 
-    static func write(content: String, filename: String, date: Date, settings: AppSettings) throws -> URL {
+    static func newPostURL(filename: String, date: Date, settings: AppSettings) throws -> URL {
+        guard !filename.contains("/"), !filename.contains("\0") else { throw CocoaError(.fileWriteInvalidFileName) }
         let subpath = AppSettings.resolveSubpath(settings.contentSubpath, for: date)
         var destDir = URL(fileURLWithPath: settings.contentPath)
         if !subpath.isEmpty {
@@ -201,8 +202,14 @@ enum MarkdownGenerator {
 
         try FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)
 
-        let fileURL = destDir.appendingPathComponent("\(filename).md")
-        try content.write(to: fileURL, atomically: true, encoding: .utf8)
-        return fileURL
+        return destDir.appendingPathComponent("\(filename).md")
+    }
+
+    static func saveNewPost(content: String, to url: URL, previousSave: URL?) throws {
+        if previousSave == url {
+            try write(content: content, to: url)
+        } else {
+            try Data(content.utf8).write(to: url, options: .withoutOverwriting)
+        }
     }
 }

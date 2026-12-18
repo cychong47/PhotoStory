@@ -1,8 +1,6 @@
 import Foundation
 import SwiftUI
 import AppKit
-import ImageIO
-import CoreImage
 import Photos
 
 @MainActor
@@ -722,10 +720,10 @@ class CurationStore: ObservableObject {
             let tempURL = FileManager.default.temporaryDirectory
                 .appendingPathComponent(UUID().uuidString + "." + tempExt)
 
-            try await writePHAssetResource(resource, to: tempURL)
             defer { try? FileManager.default.removeItem(at: tempURL) }
+            try await writePHAssetResource(resource, to: tempURL)
 
-            try processImage(from: tempURL, to: destURL, maxDim: maxDim, stripExif: stripExif)
+            try PhotoExporter.exportMedia(from: tempURL, to: destURL, maxDimension: maxDim, stripEXIF: stripExif)
             return filename
         }
 
@@ -737,7 +735,7 @@ class CurationStore: ObservableObject {
             let destURL = Self.availableExportURL(in: base, baseName: baseName, ext: ext)
             let filename = destURL.lastPathComponent
 
-            try processImage(from: url, to: destURL, maxDim: maxDim, stripExif: stripExif)
+            try PhotoExporter.exportMedia(from: url, to: destURL, maxDimension: maxDim, stripEXIF: stripExif)
             return filename
         }
 
@@ -754,22 +752,6 @@ class CurationStore: ObservableObject {
         return destination
     }
 
-    private func processImage(from sourceURL: URL, to destURL: URL, maxDim: Int?, stripExif: Bool) throws {
-        if let maxDim, let resized = resized(url: sourceURL, maxLongEdge: maxDim) {
-            let final = stripExif ? stripped(data: resized, url: sourceURL) ?? resized : resized
-            try final.write(to: destURL)
-        } else if stripExif, let strippedData = stripped(url: sourceURL) {
-            try strippedData.write(to: destURL)
-        } else {
-            if FileManager.default.fileExists(atPath: destURL.path) {
-                try FileManager.default.removeItem(at: destURL)
-            }
-            try FileManager.default.copyItem(at: sourceURL, to: destURL)
-        }
-    }
-
-    // MARK: - Private helpers
-
     private nonisolated func writePHAssetResource(_ resource: PHAssetResource, to url: URL) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let options = Self.photoLibraryMetadataResourceRequestOptions()
@@ -781,64 +763,5 @@ class CurationStore: ObservableObject {
                 }
             }
         }
-    }
-
-    private func stripped(data: Data, url: URL) -> Data? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        return reEncode(source: source, url: url)
-    }
-
-    private func stripped(url: URL) -> Data? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return reEncode(source: source, url: url)
-    }
-
-    /// Bakes EXIF orientation into pixel data using CIImage so the tag can be
-    /// safely dropped when re-encoding. Mirrors PhotoExporter.orientationCorrected.
-    private func orientationCorrected(_ cgImage: CGImage, from source: CGImageSource) -> CGImage {
-        guard let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
-              let raw = props[kCGImagePropertyOrientation as String] as? UInt32,
-              let orientation = CGImagePropertyOrientation(rawValue: raw),
-              orientation != .up else { return cgImage }
-        let ci = CIImage(cgImage: cgImage).oriented(orientation)
-        let ctx = CIContext(options: [.useSoftwareRenderer: false])
-        return ctx.createCGImage(ci, from: ci.extent) ?? cgImage
-    }
-
-    private func reEncode(source: CGImageSource, url: URL) -> Data? {
-        guard let raw = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        let cgImage = orientationCorrected(raw, from: source)
-        let uti: CFString = (url.pathExtension.lowercased() == "png" ? "public.png" : "public.jpeg") as CFString
-        let out = NSMutableData()
-        guard let dest = CGImageDestinationCreateWithData(out, uti, 1, nil) else { return nil }
-        CGImageDestinationAddImage(dest, cgImage, [
-            kCGImageDestinationLossyCompressionQuality: 0.92,
-            kCGImageMetadataShouldExcludeGPS: true
-        ] as CFDictionary)
-        CGImageDestinationFinalize(dest)
-        return out as Data
-    }
-
-    private func resized(url: URL, maxLongEdge: Int) -> Data? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let raw = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        // Bake orientation before measuring — a 90°-rotated source has swapped w/h
-        let cgImage = orientationCorrected(raw, from: source)
-        let w = cgImage.width, h = cgImage.height
-        guard max(w, h) > maxLongEdge else { return nil }
-        let scale = CGFloat(maxLongEdge) / CGFloat(max(w, h))
-        let nw = Int((CGFloat(w) * scale).rounded())
-        let nh = Int((CGFloat(h) * scale).rounded())
-        guard let ctx = CGContext(data: nil, width: nw, height: nh, bitsPerComponent: 8, bytesPerRow: 0,
-                                  space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
-        ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: nw, height: nh))
-        guard let out = ctx.makeImage() else { return nil }
-        let data = NSMutableData()
-        let uti: CFString = (url.pathExtension.lowercased() == "png" ? "public.png" : "public.jpeg") as CFString
-        guard let dest = CGImageDestinationCreateWithData(data, uti, 1, nil) else { return nil }
-        CGImageDestinationAddImage(dest, out, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
-        CGImageDestinationFinalize(dest)
-        return data as Data
     }
 }

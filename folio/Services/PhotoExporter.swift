@@ -99,7 +99,7 @@ enum PhotoExporter {
             CGImageDestinationAddImage(dest, corrected,
                 [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
             guard CGImageDestinationFinalize(dest) else { continue }
-            try? (out as Data).write(to: fileURL)
+            guard (try? (out as Data).write(to: fileURL, options: .atomic)) != nil else { continue }
             fixed += 1
         }
         progress(total, total)
@@ -107,51 +107,62 @@ enum PhotoExporter {
     }
 
     @discardableResult
-    static func copyPendingToStatic(photos: [ExportedPhoto], settings: AppSettings) throws -> [URL] {
+    static func exportStagedPhotos(photos: [ExportedPhoto], settings: AppSettings) throws -> [URL] {
         let base = URL(fileURLWithPath: settings.staticImagesPath)
         let maxDim = settings.activeProfile?.maxImageDimension
         let strip = settings.activeProfile?.stripEXIF ?? true
         var written: [URL] = []
-        for photo in photos {
-            // Resolve subpath per-photo using its EXIF date
-            let subpath = AppSettings.resolveSubpath(settings.staticImagesSubpath, for: photo.exifDate)
+        for photo in photos where photo.isStaged {
+            let subpath = AppSettings.resolveSubpath(settings.staticImagesSubpath, for: photo.exportDate ?? photo.exifDate)
             let destDir = subpath.isEmpty ? base : base.appendingPathComponent(subpath, isDirectory: true)
             try FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)
             let dest = destDir.appendingPathComponent(photo.filename)
-            if photo.localURL.standardizedFileURL == dest.standardizedFileURL {
-                try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: dest.path)
+            if try exportMedia(from: photo.localURL, to: dest, maxDimension: maxDim,
+                               stripEXIF: strip, isVideo: photo.isVideo, reuseIdentical: true) {
                 written.append(dest)
-                continue
             }
-            if FileManager.default.fileExists(atPath: dest.path) {
-                try FileManager.default.removeItem(at: dest)
-            }
-            if photo.isVideo {
-                try FileManager.default.copyItem(at: photo.localURL, to: dest)
-            } else if let maxDim, let resized = resized(url: photo.localURL, maxLongEdge: maxDim) {
-                let final = strip ? stripped(data: resized, url: photo.localURL) ?? resized : resized
-                try final.write(to: dest)
-            } else if strip, let stripped = stripped(url: photo.localURL) {
-                try stripped.write(to: dest)
-            } else {
-                try FileManager.default.copyItem(at: photo.localURL, to: dest)
-            }
-            try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: dest.path)
-            written.append(dest)
         }
         return written
     }
 
-    /// Re-encodes image data with GPS and sensitive EXIF fields removed.
-    private static func stripped(data: Data, url: URL) -> Data? {
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        return strippedFromSource(source, url: url)
+    enum ExportError: LocalizedError {
+        case processing(String)
+        case collision(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .processing(let name):
+                return "Could not process \(name) with the selected image settings. The original was not copied."
+            case .collision(let name):
+                return "An image named \(name) already exists. Rename the source and add it again."
+            }
+        }
     }
 
-    /// Re-encodes image at url with GPS and sensitive EXIF fields removed.
-    private static func stripped(url: URL) -> Data? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return strippedFromSource(source, url: url)
+    /// Only newly installed files belong to this save. Never delete reused images on Reset.
+    @discardableResult
+    static func exportMedia(from source: URL, to destination: URL, maxDimension: Int?,
+                            stripEXIF: Bool, isVideo: Bool = false, reuseIdentical: Bool = false) throws -> Bool {
+        let fm = FileManager.default
+        let temp = destination.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).tmp")
+        defer { try? fm.removeItem(at: temp) }
+        if !isVideo, stripEXIF || maxDimension != nil {
+            if let data = try processedImage(url: source, maxDimension: maxDimension, stripEXIF: stripEXIF) {
+                try data.write(to: temp, options: .withoutOverwriting)
+            } else {
+                try fm.copyItem(at: source, to: temp)
+            }
+        } else {
+            try fm.copyItem(at: source, to: temp)
+        }
+        try fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: temp.path)
+        do {
+            try fm.moveItem(at: temp, to: destination)
+            return true
+        } catch CocoaError.fileWriteFileExists {
+            if reuseIdentical && fm.contentsEqual(atPath: temp.path, andPath: destination.path) { return false }
+            throw ExportError.collision(destination.lastPathComponent)
+        }
     }
 
     /// Returns a CGImage with EXIF orientation baked into the pixel data.
@@ -169,48 +180,39 @@ enum PhotoExporter {
         return ctx.createCGImage(ci, from: ci.extent) ?? cgImage
     }
 
-    private static func strippedFromSource(_ source: CGImageSource, url: URL) -> Data? {
-        guard let raw = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        let cgImage = orientationCorrected(raw, from: source)
-        let uti: CFString = (url.pathExtension.lowercased() == "png" ? "public.png" : "public.jpeg") as CFString
-        let out = NSMutableData()
-        guard let dest = CGImageDestinationCreateWithData(out, uti, 1, nil) else { return nil }
-        // Pass nil properties to write the image with no metadata
-        let options: [CFString: Any] = [
-            kCGImageDestinationLossyCompressionQuality: 0.92,
-            kCGImageMetadataShouldExcludeGPS: true,
-            kCGImageMetadataShouldExcludeXMP: false
-        ]
-        CGImageDestinationAddImage(dest, cgImage, options as CFDictionary)
-        CGImageDestinationFinalize(dest)
-        return out as Data
-    }
-
-    /// Returns JPEG/PNG data for the image resized so its long edge ≤ maxLongEdge, or nil if no resize is needed.
-    private static func resized(url: URL, maxLongEdge: Int) -> Data? {
+    /// nil means an unchanged copy is permitted. Processing failures must never bypass privacy settings.
+    private static func processedImage(url: URL, maxDimension: Int?, stripEXIF: Bool) throws -> Data? {
+        let failure = ExportError.processing(url.lastPathComponent)
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let raw = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
-        // Apply EXIF orientation before measuring dimensions; a 90° rotated source
-        // has its width/height swapped relative to what the viewer expects.
-        let cgImage = orientationCorrected(raw, from: source)
-        let w = cgImage.width, h = cgImage.height
-        guard max(w, h) > maxLongEdge else { return nil }
-        let scale = CGFloat(maxLongEdge) / CGFloat(max(w, h))
-        let newW = Int((CGFloat(w) * scale).rounded())
-        let newH = Int((CGFloat(h) * scale).rounded())
-        guard let ctx = CGContext(
-            data: nil, width: newW, height: newH,
-            bitsPerComponent: 8, bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
-        ) else { return nil }
-        ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: newW, height: newH))
-        guard let outImage = ctx.makeImage() else { return nil }
-        let uti: CFString = (url.pathExtension.lowercased() == "png" ? "public.png" : "public.jpeg") as CFString
-        let data = NSMutableData()
-        guard let imgDest = CGImageDestinationCreateWithData(data, uti, 1, nil) else { return nil }
-        CGImageDestinationAddImage(imgDest, outImage, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
-        CGImageDestinationFinalize(imgDest)
-        return data as Data
+              let raw = CGImageSourceCreateImageAtIndex(source, 0, nil) else { throw failure }
+        let limit = maxDimension ?? max(raw.width, raw.height)
+        guard limit > 0 else { throw failure }
+        let resize = max(raw.width, raw.height) > limit
+        guard resize || stripEXIF else { return nil }
+        var image = orientationCorrected(raw, from: source)
+        let png = url.pathExtension.lowercased() == "png"
+        if resize {
+            let scale = CGFloat(limit) / CGFloat(max(image.width, image.height))
+            let width = max(1, Int((CGFloat(image.width) * scale).rounded()))
+            let height = max(1, Int((CGFloat(image.height) * scale).rounded()))
+            let alpha: CGImageAlphaInfo = png ? .premultipliedLast : .noneSkipLast
+            guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: alpha.rawValue) else { throw failure }
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            guard let resized = ctx.makeImage() else { throw failure }
+            image = resized
+        }
+        let out = NSMutableData()
+        let uti = (png ? "public.png" : "public.jpeg") as CFString
+        guard let dest = CGImageDestinationCreateWithData(out, uti, 1, nil) else { throw failure }
+        // Encode pixels once, without copying source metadata.
+        CGImageDestinationAddImage(dest, image, [
+            kCGImageDestinationLossyCompressionQuality: resize ? 0.85 : 0.92,
+            kCGImageMetadataShouldExcludeGPS: true,
+            kCGImageMetadataShouldExcludeXMP: true
+        ] as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else { throw failure }
+        return out as Data
     }
 }

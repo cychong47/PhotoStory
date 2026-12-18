@@ -1,3 +1,4 @@
+import ImageIO
 import XCTest
 @testable import Photolog
 
@@ -72,5 +73,86 @@ final class ExistingPostPhotoTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: existing), Data("old".utf8))
         XCTAssertEqual(try Data(contentsOf: targetDir.appendingPathComponent("photo-2.jpg")), Data("new".utf8))
         XCTAssertTrue(try XCTUnwrap(store.exportedMarkdown).contains("photo-2.jpg"))
+    }
+}
+
+
+final class MediaSafetyTests: XCTestCase {
+    private let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+
+    override func setUpWithError() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try FileManager.default.removeItem(at: directory)
+    }
+
+    func testNewPostCannotReplaceAnotherPostButPreviewCanBeSavedAgain() throws {
+        let url = directory.appendingPathComponent("post.md")
+        try MarkdownGenerator.saveNewPost(content: "preview", to: url, previousSave: nil)
+        XCTAssertThrowsError(try MarkdownGenerator.saveNewPost(content: "other", to: url, previousSave: nil))
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "preview")
+        try MarkdownGenerator.saveNewPost(content: "final", to: url, previousSave: url)
+        XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "final")
+    }
+
+    func testInvalidImageNeverFallsBackToOriginal() throws {
+        let source = directory.appendingPathComponent("broken.jpg")
+        let output = directory.appendingPathComponent("output.jpg")
+        try Data("private".utf8).write(to: source)
+        XCTAssertThrowsError(try PhotoExporter.exportMedia(from: source, to: output, maxDimension: nil, stripEXIF: true))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), ["broken.jpg"])
+    }
+
+    func testResizeAndMetadataRemoval() throws {
+        let source = directory.appendingPathComponent("photo.jpg")
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: 20, height: 10, bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        let writer = try XCTUnwrap(CGImageDestinationCreateWithURL(source as CFURL, "public.jpeg" as CFString, 1, nil))
+        CGImageDestinationAddImage(writer, try XCTUnwrap(ctx.makeImage()), [
+            kCGImagePropertyGPSDictionary: [kCGImagePropertyGPSLatitude: 32.0, kCGImagePropertyGPSLatitudeRef: "N"]
+        ] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(writer))
+        func properties(_ url: URL) throws -> NSDictionary {
+            let image = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
+            return try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(image, 0, nil)) as NSDictionary
+        }
+        XCTAssertNotNil(try properties(source)[kCGImagePropertyGPSDictionary])
+        for limit in [8, 40] {
+            let output = directory.appendingPathComponent("output-\(limit).jpg")
+            try PhotoExporter.exportMedia(from: source, to: output, maxDimension: limit, stripEXIF: true)
+            let props = try properties(output)
+            XCTAssertNil(props[kCGImagePropertyGPSDictionary])
+            XCTAssertEqual(props[kCGImagePropertyPixelWidth] as? Int, min(limit, 20))
+        }
+    }
+
+    func testRepeatedImportAndExportNeverReplaceOtherFiles() throws {
+        let source = directory.appendingPathComponent("input.jpg")
+        try Data("first".utf8).write(to: source)
+        let first = try MediaStaging.stage(source, named: "photo.jpg", in: directory)
+        try Data("second".utf8).write(to: source)
+        let second = try MediaStaging.stage(source, named: "photo.jpg", in: directory)
+        XCTAssertEqual(second.lastPathComponent, "photo-2.jpg")
+        XCTAssertThrowsError(try PhotoExporter.exportMedia(from: second, to: first, maxDimension: nil, stripEXIF: false, reuseIdentical: true))
+        XCTAssertEqual(try Data(contentsOf: first), Data("first".utf8))
+        XCTAssertFalse(try PhotoExporter.exportMedia(from: source, to: second, maxDimension: nil, stripEXIF: false, reuseIdentical: true))
+    }
+
+    func testDateEditKeepsPublishedReferencesAndVideoSource() throws {
+        let date = Date(timeIntervalSince1970: 1700000000)
+        let profile = BlogProfile(name: "Test", staticImagesSubpath: "YYYY/MM")
+        let published = ExportedPhoto(filename: "original.jpg", markdownPath: "/images/original.jpg",
+                                      localURL: directory.appendingPathComponent("original.jpg"), exifDate: Date())
+        XCTAssertEqual(published.dated(date, profile: profile), published)
+        let video = ExportedPhoto(filename: "2020-05-01-clip.mov", markdownPath: "/images/2020-05-01-clip.mov",
+                                  localURL: ExportedPhoto.stagingDirectory.appendingPathComponent("clip.mov"),
+                                  exifDate: Date(), isVideo: true)
+        let changed = video.dated(date, profile: profile)
+        XCTAssertEqual(changed.localURL, video.localURL)
+        XCTAssertTrue(changed.isVideo)
+        XCTAssertEqual(changed.exportDate, date)
+        XCTAssertTrue(changed.markdownPath.contains("/2023/11/"))
     }
 }

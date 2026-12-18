@@ -40,7 +40,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 - **Custom frontmatter fields** — define extra key/value pairs per profile (e.g. `author`, `description`, `og_image`) appended to every post's frontmatter
 - **Live slug** — filename slug auto-generated from the title and kept in sync as you type; independently editable
 - **Title validation** — Save is blocked with a red-bordered title field when the title is empty
-- **Editable post date** — date picker in the editor header; defaults to first photo's EXIF date or today; changing it renames staged photos and updates markdown references
+- **Editable post date** — date picker in the editor header; defaults to first photo's EXIF date or today; changing it updates staged export names and Markdown links while keeping published images in place
 - **Series field** — optional series picker below Tags; written as `series: [Name]` in frontmatter
 
 ---
@@ -102,6 +102,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 
 - **Image resize cap** — set a max long-edge dimension per profile; images exceeding the limit are downscaled while preserving aspect ratio
 - **Curation photo export** — selected curation photos can be exported without creating a post, using the target blog profile's resize and EXIF stripping settings
+- **Safer media exports** — image processing errors stop export, duplicate imports get separate names, and new posts and media cannot silently replace different files
 - **EXIF metadata stripping** — GPS coordinates and device info removed from images on export (on by default); preserves `DateTimeOriginal` for filename generation only
 - **Image file permissions** — exported images set to `0644` so web servers (nginx, Apache) can serve them
 - **Subpath templates** — configurable date-based subdirectories using `YYYY`, `MM`, `DD` tokens; separate templates for content posts and static images

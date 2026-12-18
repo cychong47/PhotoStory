@@ -40,7 +40,7 @@ targets:
         CFBundleIdentifier: com.photostory.app
         CFBundleName: Photo Story
         CFBundleDisplayName: Photo Story
-        CFBundleShortVersionString: "1.21.81"
+        CFBundleShortVersionString: "1.21.82"
         CFBundleVersion: "2"
         LSMinimumSystemVersion: "13.0"
         NSPrincipalClass: NSApplication
@@ -100,11 +100,12 @@ targets:
     platform: macOS
     sources:
       - path: FolioShareExtension
+      - path: Shared/MediaStaging.swift
     info:
       path: FolioShareExtension/Info.plist
       properties:
         CFBundleDisplayName: Photo Story
-        CFBundleShortVersionString: "1.21.81"
+        CFBundleShortVersionString: "1.21.82"
         CFBundleVersion: "2"
         NSExtension:
           NSExtensionAttributes:

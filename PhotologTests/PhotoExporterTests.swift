@@ -2,7 +2,7 @@ import XCTest
 @testable import Photolog
 
 final class PhotoExporterTests: XCTestCase {
-    func testCopyPendingToStaticKeepsPhotoAlreadyAtDestination() throws {
+    func testExistingPhotoIsPreservedAndExcludedFromReset() throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         let staticImages = root.appendingPathComponent("static/images", isDirectory: true)
@@ -30,7 +30,7 @@ final class PhotoExporterTests: XCTestCase {
         settings.profiles = [profile]
         settings.selectedProfileID = profile.id
 
-        let written = try PhotoExporter.copyPendingToStatic(
+        let written = try PhotoExporter.exportStagedPhotos(
             photos: [
                 ExportedPhoto(
                     filename: "IMG_3469.jpg",
@@ -42,7 +42,7 @@ final class PhotoExporterTests: XCTestCase {
             settings: settings
         )
 
-        XCTAssertEqual(written, [imageURL])
+        XCTAssertTrue(written.isEmpty, "Reset may delete only files created by this save")
         XCTAssertEqual(try Data(contentsOf: imageURL), originalData)
     }
 

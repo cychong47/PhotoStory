@@ -3,6 +3,8 @@
 A native macOS app for creating [Hugo](https://gohugo.io/) blog posts from photos.
 Drag photos from Photos.app or Finder, write a post in the split-view editor, and save directly to your Hugo site repo.
 
+For contributors and operators: [Architecture](docs/architecture.md) · [Development and testing](docs/development.md) · [Operations](docs/operations.md) · [Security and data handling](docs/security.md).
+
 ---
 
 ## Features
@@ -41,6 +43,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 - **Multi-blog profiles** — manage multiple Hugo sites; each profile has its own paths, subpath templates, categories, and custom frontmatter fields; switch active blog in the post editor
 - **Custom frontmatter fields** — define extra key/value pairs per profile (e.g. `author`, `description`) appended to every post's frontmatter
 - **Image resize cap** — set a max long-edge dimension per profile; images are downscaled on export to keep the Hugo site lean
+- **Safer media exports** — image processing errors stop export, duplicate imports get separate names, and new posts and media cannot silently replace different files
 - **EXIF metadata stripping** — GPS coordinates and device info are removed from images on export by default to protect user privacy
 - **Settings export / import** — transfer all profiles and configuration to another Mac via a JSON file
 - **Theme switcher** — System / Light / Dark, fully adaptive warm-cream / dark-charcoal palette
@@ -147,7 +150,9 @@ Press **Save** (`⌘S`) to:
 
 Press **Preview** to save the current draft locally without git automation, start the configured Hugo server if needed, and open the saved post in your browser.
 
-Press **Reset** to discard the current post and delete staged files.
+If a new post has the same date and slug as an existing post, change the slug or open the existing post for editing. If a different image already uses the destination name, rename the incoming file and add it again. When metadata removal is enabled, a processing error stops image export. Videos are copied unchanged.
+
+Press **Reset** to discard the current post and delete staged files. After saving a new post, confirming Reset also deletes its saved Markdown and newly created media. Existing media reused by the draft stays in place.
 
 ---
 

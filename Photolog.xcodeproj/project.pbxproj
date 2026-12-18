@@ -21,6 +21,7 @@
 		228062ED9DEB41AAC1F13CEF /* Vision.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A63C503CD4EE2587F9555E53 /* Vision.framework */; };
 		22AC3CD85F60DA59A947C2A2 /* PhotoBrowseHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF71346D188B030BE716C2AE /* PhotoBrowseHistoryStore.swift */; };
 		24CD831CF9E097B1796C35A7 /* ExistingPostPhotoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FA5B74D9A9FC59FB0D60DD4 /* ExistingPostPhotoTests.swift */; };
+		264D7CCFA611AEEB4693103F /* MediaStaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = E47F4480168FEB8F0174E87C /* MediaStaging.swift */; };
 		28F8B3EFCA2F42CBDC7ABC73 /* RemoteSessionTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AEEA8A10AA4B15DE4BA7503 /* RemoteSessionTrackerTests.swift */; };
 		294C66BB40843AB4581871F4 /* PostSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C57FBBB7E561FD6D0FEBDB9 /* PostSummary.swift */; };
 		2A4D9C4D72F8BCF7423350E2 /* PhotoCurationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EED8F85EEDCDE827BC9849EA /* PhotoCurationView.swift */; };
@@ -78,6 +79,7 @@
 		AA9A6B0CBA8A5241339A1189 /* FolioApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82F63BD90F093F00EA8F5532 /* FolioApp.swift */; };
 		AC4B0BF9B1FBF2B0EBAC594F /* PhotoStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B342D008C3E49EFB58A457A6 /* PhotoStripView.swift */; };
 		AED3AC7D7A1CD0B8F59641A5 /* Photos.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FE00A927414153A0DE14E83C /* Photos.framework */; };
+		B13ACCD7C28DF496D74164F6 /* MediaStaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = E47F4480168FEB8F0174E87C /* MediaStaging.swift */; };
 		B4EE67767B38199595A2261B /* TaxonomyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C4F59762BF945E9692952F6 /* TaxonomyManager.swift */; };
 		B93E94EA75B6981C73310318 /* IdentityMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D19946E64E3D20E97CD477F /* IdentityMigrationTests.swift */; };
 		B9F190F153E4557786BDF5E5 /* RemoteHTTPServerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A39A66071BA21625E769F9F0 /* RemoteHTTPServerTests.swift */; };
@@ -208,6 +210,7 @@
 		DF750207707E38843A6119B0 /* UpdatePopupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatePopupView.swift; sourceTree = "<group>"; };
 		E1EF8BF2401EF1B9AB1FA693 /* PostIndexer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostIndexer.swift; sourceTree = "<group>"; };
 		E2D56F102BF7775E8874D16C /* GitHubPublisher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubPublisher.swift; sourceTree = "<group>"; };
+		E47F4480168FEB8F0174E87C /* MediaStaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaStaging.swift; sourceTree = "<group>"; };
 		EED8F85EEDCDE827BC9849EA /* PhotoCurationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoCurationView.swift; sourceTree = "<group>"; };
 		EF7B99B25F706D1DF9C99422 /* UpdateArchiveExtractorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateArchiveExtractorTests.swift; sourceTree = "<group>"; };
 		F6321FEAFDF5744CF0F7393B /* RemoteSessionTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteSessionTracker.swift; sourceTree = "<group>"; };
@@ -312,6 +315,7 @@
 			isa = PBXGroup;
 			children = (
 				DD30B5BA80F037090A0D61A2 /* Constants.swift */,
+				E47F4480168FEB8F0174E87C /* MediaStaging.swift */,
 				49515AA26FB73E0C6C782FAB /* RemoteRuntimeState.swift */,
 			);
 			path = Shared;
@@ -589,6 +593,7 @@
 				655D27FA671F42D1B798936A /* IdentityMigration.swift in Sources */,
 				18ECB2AFB99E50678FD319B4 /* MainWindowSizing.swift in Sources */,
 				856FBBDA4437BB1CA6702196 /* MarkdownGenerator.swift in Sources */,
+				B13ACCD7C28DF496D74164F6 /* MediaStaging.swift in Sources */,
 				EB43046D84C60851EEC040E1 /* MetadataIngestionService.swift in Sources */,
 				5DBBCC82E16A674DE8B68DE9 /* PendingPost.swift in Sources */,
 				22AC3CD85F60DA59A947C2A2 /* PhotoBrowseHistoryStore.swift in Sources */,
@@ -635,6 +640,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				264D7CCFA611AEEB4693103F /* MediaStaging.swift in Sources */,
 				C24BCB37D782ED3AECB95ED4 /* ShareViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
