@@ -17,6 +17,38 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 <!-- AUTO-GENERATED below this line — edit HISTORY.md instead -->
 
+### v1.21.83
+
+- Mac welcome screen — show the photo-book logo and five compact actions with hover feedback and a distinct photo drop area.
+- Screenshot OCR — keep selection counts and batch actions visible, clear selections in one click, and scroll through long save reports.
+- Browse Posts — align navigation with OCR, show the post count, and highlight the row under the pointer.
+
+---
+
+### v1.21.82
+
+- Image export privacy — stop when metadata removal fails and use the same image processing for curation and the editor.
+- Post and media protection — keep same-named imports separate, refuse conflicting new posts and media exports, and preserve published images during date changes and draft cleanup.
+- Existing post edits — export newly attached media when saving edits while keeping existing image links in place.
+
+---
+
+### v1.21.81
+
+- OCR save and settings migration — report missing content folders clearly, recover legacy profiles, and isolate test settings (closes #40)
+
+---
+
+### v1.21.80
+
+- Screenshot OCR — browse and select screenshots on Mac and web, preview and edit recognized text, save Markdown notes, and add saved images to an OCR album (closes #37)
+- OCR comparison and photo preview — compare Apple Vision with a configured PaddleOCR service and zoom into full-resolution screenshots (closes #37)
+- Welcome window — show the main actions in a compact single row (closes #37)
+- PhotoStory identity — rename the app and release artifacts, migrate existing settings and drafts, and keep app and CLI executables distinct (closes #38)
+- Web favicon — show the transparent Photo Story photo-book icon in the remote interface (closes #39)
+
+---
+
 ### v1.21.73
 
 - Add photos to existing posts — select photos in curation, choose a post, and edit it with new image links appended while preserving its metadata (closes #36)
