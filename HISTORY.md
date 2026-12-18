@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.85
+- Mac OCR browser — send selected screenshots to Photos in one deletion request without a second confirmation dialog from Photo Story.
+
 ### v1.21.84
 - OCR screenshot deletion on Mac — select screenshots and confirm deletion from the Photos library with the trash button or ⌘Delete. Saved Markdown notes are preserved.
 

@@ -37,23 +37,21 @@ final class ScreenshotOCRTests: XCTestCase {
 }
 
 final class ScreenshotDeletionTests: XCTestCase {
-    func testConfirmationRequiresSelectionAndShowsCount() throws {
+    func testDeletionRequiresSelection() throws {
         XCTAssertNil(ScreenshotDeletion(selection: []))
-        XCTAssertEqual(ScreenshotDeletion(selection: ["a"])?.title, "Delete 1 screenshot from Photos?")
-        XCTAssertEqual(ScreenshotDeletion(selection: ["a", "b"])?.title, "Delete 2 screenshots from Photos?")
     }
 
-    func testOnlyConfirmedBatchIsSubmitted() async throws {
+    func testSelectionIsSubmittedAsOneBatch() async throws {
         let request = try XCTUnwrap(ScreenshotDeletion(selection: ["a", "b"]))
         var calls: [Set<String>] = []
-        try await request.confirm(currentSelection: ["b", "a"]) { calls.append($0) }
+        try await request.submit(currentSelection: ["b", "a"]) { calls.append($0) }
         XCTAssertEqual(calls, [["a", "b"]])
     }
 
     func testChangedSelectionCannotDeleteEvenWhenCountMatches() async throws {
         let request = try XCTUnwrap(ScreenshotDeletion(selection: ["a"]))
         do {
-            try await request.confirm(currentSelection: ["b"]) { _ in XCTFail("Unexpected deletion") }
+            try await request.submit(currentSelection: ["b"]) { _ in XCTFail("Unexpected deletion") }
             XCTFail("A stale request must be rejected")
         } catch {
             XCTAssertTrue(error.localizedDescription.contains("selection changed"))
@@ -64,7 +62,7 @@ final class ScreenshotDeletionTests: XCTestCase {
         let request = try XCTUnwrap(ScreenshotDeletion(selection: ["a"]))
         for code in [CocoaError.Code.userCancelled, .fileWriteNoPermission] {
             do {
-                try await request.confirm(currentSelection: ["a"]) { _ in throw CocoaError(code) }
+                try await request.submit(currentSelection: ["a"]) { _ in throw CocoaError(code) }
                 XCTFail("Unexpected success")
             } catch let error as CocoaError {
                 XCTAssertEqual(error.code, code)

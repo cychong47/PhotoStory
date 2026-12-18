@@ -13,9 +13,8 @@ struct OCRComparison: Identifiable {
     let paddleSeconds: Double
 }
 
-/// The confirmation applies only to this exact selection.
-struct ScreenshotDeletion: Identifiable {
-    let id = UUID()
+/// Submit the exact selection captured by the trash button as one Photos request.
+struct ScreenshotDeletion {
     let identifiers: Set<String>
 
     init?(selection: Set<String>) {
@@ -23,11 +22,7 @@ struct ScreenshotDeletion: Identifiable {
         identifiers = selection
     }
 
-    var title: String {
-        identifiers.count == 1 ? "Delete 1 screenshot from Photos?" : "Delete \(identifiers.count) screenshots from Photos?"
-    }
-
-    func confirm(currentSelection: Set<String>,
+    func submit(currentSelection: Set<String>,
                  delete: (Set<String>) async throws -> Void) async throws {
         guard identifiers == currentSelection else {
             throw ScreenshotOCRService.Error.message("The selection changed. Review the screenshots and try again.")

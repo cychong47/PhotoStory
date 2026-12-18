@@ -29,7 +29,6 @@ struct ScreenshotOCRView: View {
     }
 
     @State private var loading = true
-    @State private var pendingDeletion: ScreenshotDeletion?
 
     private var browseBar: some View {
         LibraryHeader(title: "OCR Screenshots", onBack: onBack) {
@@ -63,23 +62,14 @@ struct ScreenshotOCRView: View {
 
     private var deleteButton: some View {
         Button(role: .destructive) {
-            pendingDeletion = ScreenshotDeletion(selection: selected)
+            guard let request = ScreenshotDeletion(selection: selected) else { return }
+            Task { await deleteScreenshots(request) }
         } label: {
             Label("Delete from Photos", systemImage: "trash").labelStyle(.iconOnly)
         }
         .keyboardShortcut(.delete, modifiers: .command)
-        .help("Delete selected screenshots from Photos (⌘Delete)")
+        .help("Delete selected screenshots from Photos and synced devices (⌘Delete)")
         .disabled(selected.isEmpty || showingPreview || showingComparison || photoPreview != nil)
-        .alert(item: $pendingDeletion) { request in
-            Alert(
-                title: Text(request.title),
-                message: Text("This removes the selected screenshots from your Photos library and all devices using iCloud Photos. You can recover them in Recently Deleted for 30 days. Saved Markdown notes will be kept."),
-                primaryButton: .destructive(Text("Delete from Photos")) {
-                    Task { await deleteScreenshots(request) }
-                },
-                secondaryButton: .cancel()
-            )
-        }
     }
 
     @MainActor private func deleteScreenshots(_ request: ScreenshotDeletion) async {
@@ -87,7 +77,7 @@ struct ScreenshotOCRView: View {
         busy = true
         defer { busy = false }
         do {
-            try await request.confirm(currentSelection: selected, delete: ScreenshotOCRService.deleteScreenshots)
+            try await request.submit(currentSelection: selected, delete: ScreenshotOCRService.deleteScreenshots)
             assets.removeAll { request.identifiers.contains($0.localIdentifier) }
             selected.subtract(request.identifiers)
             message = nil
