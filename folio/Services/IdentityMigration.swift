@@ -5,8 +5,7 @@ enum IdentityMigration {
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: "photoStoryIdentityMigrated") else { return }
         if let old = defaults.persistentDomain(forName: "com.folio.app") { copyDefaults(old, to: defaults) }
-        if let old = UserDefaults(suiteName: "group.com.folio.app")?.persistentDomain(forName: "group.com.folio.app"),
-           let target = UserDefaults(suiteName: Constants.appGroupID) {
+        if let old = legacySharedDefaults(), let target = UserDefaults(suiteName: Constants.appGroupID) {
             copyDefaults(old, to: target)
         }
         let fm = FileManager.default
@@ -35,5 +34,22 @@ enum IdentityMigration {
 
     static func copyDefaults(_ source: [String: Any], to target: UserDefaults) {
         for (key, value) in source where target.object(forKey: key) == nil { target.set(value, forKey: key) }
+    }
+
+    static func legacySharedDefaults() -> [String: Any]? {
+        let url = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Group Containers/group.com.folio.app/Library/Preferences/group.com.folio.app.plist")
+        return legacySharedDefaults(fileURL: url) {
+            UserDefaults(suiteName: "group.com.folio.app")?.persistentDomain(forName: "group.com.folio.app")
+        }
+    }
+
+    static func legacySharedDefaults(fileURL url: URL, fallback: () -> [String: Any]?) -> [String: Any]? {
+        if let data = try? Data(contentsOf: url),
+           let values = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+           values[Constants.UserDefaultsKeys.blogProfiles] != nil {
+            return values
+        }
+        return fallback()
     }
 }

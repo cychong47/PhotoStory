@@ -2,6 +2,15 @@ import XCTest
 @testable import Photolog
 
 final class ScreenshotOCRTests: XCTestCase {
+    func testMissingContentDirectoryReportsTheFolderAndDoesNotCreateIt() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        XCTAssertThrowsError(try ScreenshotOCRDocument.write(text: "Text", filename: "IMG.PNG", date: Date(), directory: directory)) { error in
+            XCTAssertTrue(error.localizedDescription.contains(directory.path))
+            XCTAssertTrue(error.localizedDescription.contains("Settings → Blog"))
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path))
+    }
+
     func testPaddleResponseParsesMarkdownAndReportsErrors() throws {
         let valid = Data(##"{"errorCode":0,"result":{"layoutParsingResults":[{"markdown":{"text":"# Hello"}}]}}"##.utf8)
         XCTAssertEqual(try ScreenshotOCRService.parse(valid), "# Hello")

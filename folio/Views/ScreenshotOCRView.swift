@@ -288,7 +288,22 @@ private struct OCRPhotoPreviewView: View {
 }
 
 enum ScreenshotOCRDocument {
+    enum SaveError: LocalizedError {
+        case invalidDirectory(String)
+
+        var errorDescription: String? {
+            switch self {
+            case .invalidDirectory(let path):
+                return "The blog content folder does not exist or is not a folder: \(path). Choose a valid content folder in Settings → Blog."
+            }
+        }
+    }
+
     static func write(text: String, filename: String, date: Date, directory: URL) throws {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory), isDirectory.boolValue else {
+            throw SaveError.invalidDirectory(directory.path)
+        }
         let safeName = URL(fileURLWithPath: filename).lastPathComponent
         let destination = directory.appendingPathComponent("OCR \(safeName).md")
         let formatter = DateFormatter()

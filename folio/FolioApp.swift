@@ -2,11 +2,24 @@ import SwiftUI
 
 @main
 struct FolioApp: App {
-    init() { IdentityMigration.perform() }
+    init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["PHOTO_STORY_TEST_MODE"] == "1" {
+            let defaults = UserDefaults(suiteName: "PhotoStoryAppTests.\(ProcessInfo.processInfo.processIdentifier)")!
+            _settings = StateObject(wrappedValue: AppSettings(testDefaults: defaults))
+            let directory = FileManager.default.temporaryDirectory.appendingPathComponent("PhotoStoryAppTests-\(ProcessInfo.processInfo.processIdentifier)")
+            _postDraftStore = StateObject(wrappedValue: PostDraftStore(storageURL: directory.appendingPathComponent("drafts.json")))
+            return
+        }
+        #endif
+        IdentityMigration.perform()
+        _settings = StateObject(wrappedValue: AppSettings())
+        _postDraftStore = StateObject(wrappedValue: PostDraftStore())
+    }
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
-    @StateObject private var settings = AppSettings()
+    @StateObject private var settings: AppSettings
     @StateObject private var pendingPost = PendingPost()
-    @StateObject private var postDraftStore = PostDraftStore()
+    @StateObject private var postDraftStore: PostDraftStore
     @StateObject private var updateChecker = UpdateChecker()
     @StateObject private var remoteService = RemoteCurationService()
 
@@ -36,6 +49,9 @@ struct FolioApp: App {
                 .environmentObject(updateChecker)
                 .onAppear {
                     appDelegate.pendingPost = pendingPost
+                    #if DEBUG
+                    if ProcessInfo.processInfo.environment["PHOTO_STORY_TEST_MODE"] == "1" { return }
+                    #endif
                     if remoteServiceEnabled {
                         remoteService.start(settings: settings, drafts: postDraftStore)
                     }

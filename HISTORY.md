@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.81
+- OCR save and settings migration — report missing content folders clearly, recover legacy profiles, and isolate test settings (closes #40)
+
 ### v1.21.80
 - Screenshot OCR — browse and select screenshots on Mac and web, preview and edit recognized text, save Markdown notes, and add saved images to an OCR album (closes #37)
 - OCR comparison and photo preview — compare Apple Vision with a configured PaddleOCR service and zoom into full-resolution screenshots (closes #37)
