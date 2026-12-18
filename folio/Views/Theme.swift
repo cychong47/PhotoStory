@@ -45,6 +45,17 @@ enum Theme {
     static let curateTint = Color.green
     static let shadow = Color.black.opacity(0.06)
 
+    enum Settings {
+        static let heading = Font.body.weight(.semibold)
+        static let hint = Font.callout
+        static let cardInset: CGFloat = 14
+        static let radius: CGFloat = 10
+        static let numberWidth: CGFloat = 70
+        static let labelWidth: CGFloat = 108
+        static let width: CGFloat = 760
+        static let height: CGFloat = 580
+    }
+
     enum Layout {
         static let small: CGFloat = 6
         static let gap: CGFloat = 12
@@ -52,6 +63,7 @@ enum Theme {
         static let radius: CGFloat = 14
         static let actionHeight: CGFloat = 104
         static let actionWidth: CGFloat = 724
+        static let brandGap: CGFloat = 44
         static let brandSize: CGFloat = 56
         static let symbolSize: CGFloat = 28
         static let iconBox: CGFloat = 46

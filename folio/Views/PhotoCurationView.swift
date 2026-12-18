@@ -166,7 +166,7 @@ struct PhotoCurationView: View {
                     }
                     .disabled(store.totalSelectedCount == 0 || store.isExporting)
 
-                    SettingsGearButton()
+                    SettingsToolbarControls()
                 }
             }
         }

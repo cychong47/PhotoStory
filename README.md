@@ -5,7 +5,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/welcome-dark.png">
-  <img src="docs/images/welcome-light.png" alt="Photo Story welcome screen with five actions in a single row and a Resume Curation shortcut" width="800">
+  <img src="docs/images/welcome-light.png" alt="Photo Story welcome screen with Curate Photos, Drag Photos, OCR Screenshots, New Post, and Browse Posts in one row" width="800">
 </picture>
 
 [User workflows](docs/ux-paths.md) · [Architecture](docs/architecture.md) · [Development and testing](docs/development.md) · [Operations](docs/operations.md) · [Security and data handling](docs/security.md).
@@ -55,11 +55,11 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 - **Safer media exports** — image processing errors stop export, duplicate imports get separate names, and new posts and media cannot silently replace different files
 - **EXIF metadata stripping** — GPS coordinates and device info are removed from images on export by default to protect user privacy
 - **Settings export / import** — transfer all profiles and configuration to another Mac via a JSON file
-- **Theme switcher** — System / Light / Dark, fully adaptive warm-cream / dark-charcoal palette
-- **Tabbed Settings window** — Blog, Appearance, OCR, Remote, and Updates tabs
+- **Appearance** — choose System, Light, or Dark from the half-filled circle to the left of the Settings gear in the main and curation windows
+- **Mac Settings** — Blog, OCR, Remote, and Updates share top-aligned sections and consistent type sizes
 - **Quit on window close** — closing the main window also dismisses Settings and quits the app
 - **Post list view** — "Browse Posts" on the welcome screen lists all existing posts in the content directory sorted by date with date, draft, series, and category metadata; select any post to re-edit it in a separate editor window while Browse stays open
-- **Auto git commit on Save** — per-profile toggle in Settings; runs `git add -A && git commit && git push` in the blog root after each Save; commit message template supports `{{title}}`
+- **Commit and push on Save** — per-profile toggle in Settings; runs `git add -A && git commit && git push` in the blog root after each Save; commit message template supports `{{title}}`
 - **Save-before-preview** — Preview saves the current draft locally without git automation before starting Hugo and opening the post in the browser
 - **Taxonomy manager** — Settings → Blog → Manage…; lists all categories, tags, and series with post counts; rename a term or merge two terms across every post in the content directory
 - **Photo Curation Workspace** — scan a vacation photo folder (`⌘K`); Photos-library curation prefers original/base asset resources for metadata, shows camera make/model next to each photo timestamp, shows the selected event's resource plus timestamp and date-filter decisions in the sidebar, submits explicit `yyyy-MM-dd` date fields, can apply a manual UTC offset to no-GPS/no-timezone Photos, uses capture-local date and time from separated EXIF offsets, subsecond EXIF fields, inline EXIF offsets, GPS-derived timezones from PhotoKit or original metadata, camera-local EXIF when GPS is absent, or Photos' own date when EXIF is missing, sorts and numbers event rows by the displayed capture time, uses the visible event day for created post filenames, and keeps the date range editable from the curation toolbar
@@ -165,7 +165,7 @@ Press **Save** (`⌘S`) to:
 
 1. Copy photos from the staging area to `{staticImagesPath}/{resolvedSubpath}/`
 2. Write the markdown file to `{contentPath}/{resolvedSubpath}/YYYY-MM-DD-slug.md`
-3. Optionally run `git add -A`, `git commit`, and `git push` when Auto git commit on Save is enabled
+3. Optionally run `git add -A`, `git commit`, and `git push` when Commit and push on Save is enabled
 
 Press **Preview** to save the current draft locally without git automation, start the configured Hugo server if needed, and open the saved post in your browser.
 

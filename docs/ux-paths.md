@@ -1,6 +1,6 @@
 # Photo Story workflows
 
-The Mac welcome screen has five actions in one row. **Resume Draft** opens the latest autosaved draft when one exists. **Resume Curation** returns to the current scan without asking for dates again.
+The Mac welcome screen starts with **Curate Photos**, followed by **Drag Photos**, **OCR Screenshots**, **New Post**, and **Browse Posts**. **Resume Draft** opens the latest autosaved draft when one exists. **Resume Curation** returns to the current scan without asking for dates again.
 
 [Light appearance](images/welcome-light.png) · [Dark appearance](images/welcome-dark.png) · [Troubleshooting](operations.md)
 
@@ -21,6 +21,10 @@ flowchart TD
     OCR -->|Save Without Preview| Notes
     OCR -->|Delete from Photos| Photos[Photos library]
 ```
+
+## Appearance and settings
+
+Use the half-filled circle immediately left of the Settings gear to choose **System**, **Light**, or **Dark**. The same menu is available in curation. The gear opens four tabs for blog profiles, OCR, remote access, and updates.
 
 ## Choose a post workflow
 

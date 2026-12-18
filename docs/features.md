@@ -9,7 +9,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 ## Mac navigation
 
 - Finder and the Dock show the transparent photo-book icon used on the welcome screen and in browser tabs.
-- The welcome screen groups five actions in one row and highlights the photo drop area while dragging.
+- The welcome screen puts Curate Photos first, followed by Drag Photos, OCR Screenshots, New Post, and Browse Posts.
 - Browse Posts and OCR Screenshots share a navigation bar. The post list shows the total count and highlights the row under the pointer.
 
 ## Screenshot OCR
@@ -131,7 +131,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 ## Publishing
 
 - **Save to local Hugo repo** — writes `YYYY-MM-DD-slug.md` and copies images to the configured static directory
-- **Auto git commit on Save** — per-profile toggle; runs `git add -A && git commit && git push` in the blog root after each successful Save; commit message template supports `{{title}}`; errors are shown in the editor footer
+- **Commit and push on Save** — per-profile toggle; runs `git add -A && git commit && git push` in the blog root after each successful Save; commit message template supports `{{title}}`; errors are shown in the editor footer
 - **Post save completion** — separate post editor windows close after Save and any configured Git push succeed; the main editor shows a confirmation
 - **Preview current draft** — Preview saves locally without git automation, starts the configured Hugo server if needed, and opens the saved post in the browser
 
@@ -139,6 +139,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 
 ## Settings & Profiles
 
+- Blog, OCR, Remote, and Updates share top-aligned sections, consistent field labels, and smaller help text.
 - **Multi-blog profiles** — each profile stores name, blog root, content path, images path, subpath templates, categories, git automation settings, image export settings, and custom frontmatter fields
 - **Settings export / import** — transfer all profiles to another Mac via a JSON file
 - **Image URL prefix** — auto-derived from blog root and static images path; no manual configuration needed
@@ -164,5 +165,5 @@ description: Full feature list for Photo Story — a native macOS app for creati
 - **What's New sheet** — shown automatically on first launch of each new version; lists all changes since the last-seen version
 - **Tag scanning** — Scan Posts collects tags from existing markdown files; tag suggestions appear in the post editor menu alongside categories
 - **Share Extension** — trigger the app from the Photos.app Share sheet; photos exported and app opened automatically
-- **Theme switcher** — System / Light / Dark; fully adaptive warm-cream / dark-charcoal palette
+- **Appearance menu** — choose System, Light, or Dark from the half-filled circle to the left of the Settings gear in the main and curation windows
 - **Quit on window close** — closing the main window also dismisses Settings and quits the app

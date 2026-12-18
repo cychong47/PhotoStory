@@ -101,7 +101,7 @@ struct ContentView: View {
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                if !curating { SettingsGearButton() }
+                if !curating { SettingsToolbarControls() }
             }
         }
         .frame(minWidth: 800, minHeight: minimumWindowHeight)

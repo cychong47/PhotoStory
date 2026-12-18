@@ -11,26 +11,24 @@ private struct SettingsExport: Codable {
 // MARK: - Root Settings (tab container)
 
 struct SettingsView: View {
-    @EnvironmentObject var settings: AppSettings
-
     var body: some View {
         TabView {
-            GeneralTab()
+            BlogTab()
                 .tabItem { Label("Blog", systemImage: "doc.text") }
-
-            AppearanceTab()
-                .tabItem { Label("Appearance", systemImage: "paintpalette") }
 
             OCRSettingsTab()
                 .tabItem { Label("OCR", systemImage: "text.viewfinder") }
 
             RemoteAccessTab()
-                .tabItem { Label("Remote", systemImage: "ipad") }
+                .tabItem { Label("Remote", systemImage: "network") }
 
             UpdatesTab()
                 .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
         }
-        .frame(width: 740, height: 560)
+        .font(.body)
+        .controlSize(.regular)
+        .textFieldStyle(.roundedBorder)
+        .frame(width: Theme.Settings.width, height: Theme.Settings.height)
     }
 }
 
@@ -40,24 +38,39 @@ private struct OCRSettingsTab: View {
     @AppStorage("paddleOCRURL") private var paddleURL = "http://127.0.0.1:8080/layout-parsing"
 
     var body: some View {
-        Form {
-            Stepper("Screenshot window: \(months) month\(months == 1 ? "" : "s")", value: $months, in: 1...12)
-            HStack {
-                Slider(value: $defaultThumbnailSize, in: Theme.Layout.ocrThumbnailRange, step: 1) {
-                    Text("Default thumbnail size")
+        SettingsPage {
+            SettingsSection("Screenshot browser") {
+                HStack {
+                    Text("Date range")
+                    Spacer()
+                    Stepper("\(months) month\(months == 1 ? "" : "s")", value: $months, in: 1...12)
+                        .fixedSize()
+                        .accessibilityLabel("Screenshot date range")
                 }
-                Text("\(defaultThumbnailSize, specifier: "%.0f") pt")
-                    .monospacedDigit().fixedSize()
-                Button("Reset") { defaultThumbnailSize = Theme.Layout.ocrThumbnailSize }
-                    .help("Restore the default thumbnail size of 200 points")
-                    .disabled(defaultThumbnailSize == Theme.Layout.ocrThumbnailSize)
+                Divider()
+                HStack(spacing: Theme.Layout.gap) {
+                    Text("Default thumbnail size")
+                    Slider(value: Binding(
+                        get: { defaultThumbnailSize },
+                        set: { defaultThumbnailSize = $0.rounded() }
+                    ), in: Theme.Layout.ocrThumbnailRange)
+                        .accessibilityLabel("Default thumbnail size")
+                    Text("\(defaultThumbnailSize, specifier: "%.0f") pt")
+                        .monospacedDigit().fixedSize()
+                    Button("Reset") { defaultThumbnailSize = Theme.Layout.ocrThumbnailSize }
+                        .help("Restore the default thumbnail size of 200 points")
+                        .disabled(defaultThumbnailSize == Theme.Layout.ocrThumbnailSize)
+                }
+                SettingsHint("Zoom changes in the screenshot browser last only for that session.")
             }
-            Text("The browser zoom slider changes the size for the current session only.")
-                .font(.caption).foregroundStyle(.secondary)
-            TextField("PaddleOCR layout-parsing URL", text: $paddleURL)
-            Text("Comparison sends selected screenshots to this PaddleOCR-VL service.").foregroundStyle(.secondary)
+            SettingsSection("OCR comparison") {
+                SettingsRow("PaddleOCR URL") {
+                    TextField("http://127.0.0.1:8080/layout-parsing", text: $paddleURL)
+                        .accessibilityLabel("PaddleOCR layout-parsing URL")
+                }
+                SettingsHint("Compare Both sends selected screenshots to this service. Apple Vision runs on this Mac.")
+            }
         }
-        .padding(24)
     }
 }
 
@@ -69,35 +82,46 @@ private struct RemoteAccessTab: View {
     @AppStorage("remoteServiceEnabled") private var remoteServiceEnabled = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Remote access").font(.title2)
-            Text("Keep Photo Story running on this Mac. Connect from another device through Tailscale Serve.")
-            Text("Status: \(service.status)")
-            Text("Tailscale address").font(.headline)
-            if let address {
-                copyRow(address, label: "Copy address")
-            } else {
-                Text("No /photostory Tailscale Serve address found. Run the command below, then refresh.")
-                    .foregroundStyle(.secondary)
+        SettingsPage {
+            SettingsSection("Remote service") {
+                HStack {
+                    Label(service.status, systemImage: "network")
+                    Spacer()
+                    if service.accessCode.isEmpty {
+                        Button("Start Service") {
+                            remoteServiceEnabled = true
+                            service.start(settings: settings, drafts: drafts)
+                        }
+                    } else {
+                        Button("Stop Service") { remoteServiceEnabled = false; service.stop() }
+                    }
+                }
+                SettingsHint("Keep Photo Story running on this Mac to connect from another device through Tailscale Serve.")
             }
-            Button("Refresh address") { refreshAddress() }
-            Text("Tailscale setup command").font(.headline)
-            copyRow(TailscaleServeAddress.command, label: "Copy command")
+            SettingsSection("Tailscale address") {
+                if let address {
+                    copyRow(address, label: "Copy Address")
+                } else {
+                    SettingsHint("No /photostory/ address found. Run the setup command below on this Mac, then refresh.")
+                }
+                Button("Refresh Address") { refreshAddress() }
+            }
+            SettingsSection("Tailscale setup command") {
+                copyRow(TailscaleServeAddress.command, label: "Copy Command")
+            }
             if !service.accessCode.isEmpty {
-                Text("Access code").font(.headline)
-                copyRow(service.accessCode, label: "Copy access code")
-                Button("Stop service") { remoteServiceEnabled = false; service.stop() }
-            } else {
-                Button("Start service") { remoteServiceEnabled = true; service.start(settings: settings, drafts: drafts) }
+                SettingsSection("Access code") {
+                    copyRow(service.accessCode, label: "Copy Access Code")
+                }
             }
-            Spacer()
-        }.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .onAppear { refreshAddress() }
+        }
+        .onAppear { refreshAddress() }
     }
 
     private func copyRow(_ value: String, label: String) -> some View {
         HStack(alignment: .top) {
-            Text(value).textSelection(.enabled).font(.system(.body, design: .monospaced))
+            Text(value).textSelection(.enabled).monospaced()
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(label) {
                 NSPasteboard.general.clearContents()
@@ -114,9 +138,9 @@ private struct RemoteAccessTab: View {
     }
 }
 
-// MARK: - General Tab
+// MARK: - Blog Tab
 
-private struct GeneralTab: View {
+private struct BlogTab: View {
     @EnvironmentObject var settings: AppSettings
     @State private var editingProfileID: UUID? = nil
     @State private var profileToDelete: BlogProfile? = nil
@@ -134,19 +158,17 @@ private struct GeneralTab: View {
 
             Divider()
 
-            Divider()
-
             PhotosAccessRow()
 
             Divider()
 
             HStack(spacing: 8) {
-                Button("Export…") { exportSettings() }
-                Button("Import…") { importSettings() }
+                Button("Export Settings…") { exportSettings() }
+                Button("Import Settings…") { importSettings() }
                 if let err = importError {
                     Text(err)
                         .foregroundStyle(.red)
-                        .font(.caption)
+                        .font(Theme.Settings.hint)
                         .lineLimit(1)
                 }
                 Spacer()
@@ -226,6 +248,12 @@ private struct ProfileSidebarPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            Text("Blogs")
+                .font(Theme.Settings.heading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Theme.Layout.gap)
+                .padding(.top, Theme.Layout.inset)
+                .padding(.bottom, Theme.Layout.small)
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(settings.profiles) { profile in
@@ -260,7 +288,7 @@ private struct ProfileSidebarPanel: View {
                     Text("Add Blog")
                     Spacer()
                 }
-                .font(.callout)
+                .font(.body)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())
@@ -268,8 +296,8 @@ private struct ProfileSidebarPanel: View {
             .buttonStyle(.plain)
             .foregroundStyle(Color.accentColor)
         }
-        .background(Color(nsColor: .controlBackgroundColor))
-        .frame(minWidth: 160, idealWidth: 200, maxWidth: 240)
+        .background(Theme.panel)
+        .frame(minWidth: 160, idealWidth: 190, maxWidth: 204)
     }
 }
 
@@ -286,15 +314,15 @@ private struct ProfileSidebarRow: View {
         HStack(spacing: 8) {
             Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(isActive ? Color.accentColor : Color.secondary)
-                .font(.system(size: 14))
+                .font(.body)
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(profile.name.isEmpty ? "Unnamed" : profile.name)
-                    .font(.callout)
+                    .font(.body)
                     .lineLimit(1)
                 if !profile.blogRoot.isEmpty {
                     Text(profile.blogRoot)
-                        .font(.caption2)
+                        .font(Theme.Settings.hint)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.head)
@@ -328,327 +356,24 @@ private struct ProfileDetailPanel: View {
     var body: some View {
         Group {
             if editingProfileID == nil || settings.profiles.isEmpty {
-                VStack {
-                    Spacer()
-                    Text(settings.profiles.isEmpty
-                         ? "Click \"+ Add Blog\" to create your first blog profile."
-                         : "Select a blog from the list.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding()
-                    Spacer()
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-
-                        // Name
-                        TextField("Blog name", text: $draft.name)
-                            .font(.headline)
-                            .padding(.bottom, 16)
-
-                        // Blog Root
-                        PathRow(label: "Blog Root",
-                                placeholder: "/Users/you/blog",
-                                path: $draft.blogRoot,
-                                onChoose: pickBlogRoot)
-
-                        Divider().padding(.vertical, 10)
-
-                        HStack(alignment: .top, spacing: 0) {
-                            Text("Hugo Paths")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                        }
-                        .padding(.bottom, 6)
-
-                        PathRow(label: "Content",
-                                placeholder: "/Users/you/blog/content/posts",
-                                path: $draft.contentPath)
-                        PathRow(label: "Images",
-                                placeholder: "/Users/you/blog/static/images",
-                                path: $draft.staticImagesPath)
-
-                        if !draft.blogRoot.isEmpty {
-                            Text("Auto-filled from Blog Root. Edit to override.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.bottom, 6)
-                        }
-
-                        Divider().padding(.vertical, 10)
-
-                        HStack(alignment: .top, spacing: 0) {
-                            Text("Subpath Templates")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Text("Tokens: YYYY · MM · DD")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 2)
-                        }
-                        .padding(.bottom, 6)
-
-                        HStack(alignment: .top, spacing: 20) {
-                            SubpathField(label: "Content Posts",
-                                         placeholder: "e.g. YYYY/MM",
-                                         value: $draft.contentSubpath,
-                                         previewSuffix: "/slug.md")
-                            SubpathField(label: "Static Images",
-                                         placeholder: "e.g. YYYY/MM  (leave empty for flat)",
-                                         value: $draft.staticImagesSubpath,
-                                         previewSuffix: "/")
-                        }
-                        .padding(.bottom, 10)
-
-                        Divider().padding(.vertical, 10)
-
-                        HStack {
-                            SectionLabel("Categories")
-                            Spacer()
-                            if let info = settings.lastScanInfo {
-                                Text(info.displayText)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Toggle("Auto-scan", isOn: $draft.autoScanEnabled)
-                                .toggleStyle(.checkbox)
-                                .font(.caption)
-                                .disabled(draft.contentPath.isEmpty)
-                            Button(settings.isScanning ? "Scanning…" : "Scan Posts") {
-                                settings.triggerScan()
-                            }
-                            .disabled(draft.contentPath.isEmpty || settings.isScanning)
-                        }
-                        .padding(.bottom, 4)
-
-                        if draft.knownCategories.isEmpty {
-                            Text(draft.contentPath.isEmpty
-                                 ? "Set up content path above, then scan."
-                                 : "No categories yet. Click \"Scan Posts\" to collect from existing posts.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 4)
-                        } else {
-                            let categoriesBinding = Binding<[String]>(
-                                get: { draft.knownCategories },
-                                set: { draft.knownCategories = $0 }
-                            )
-                            CategoryTagsEditor(categories: categoriesBinding)
-                                .padding(.top, 8)
-                        }
-
-                        Divider().padding(.vertical, 12)
-
-                        SectionLabel("Tags")
-                            .padding(.bottom, 4)
-
-                        Text(draft.knownTags.isEmpty
-                             ? (draft.contentPath.isEmpty
-                                ? "Set up content path above, then scan."
-                                : "No tags yet. Click \"Scan Posts\" to collect from existing posts.")
-                             : "\(draft.knownTags.count) tag\(draft.knownTags.count == 1 ? "" : "s") collected")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 4)
-
-                        Divider().padding(.vertical, 12)
-
-                        SectionLabel("Series")
-                            .padding(.bottom, 4)
-
-                        if draft.knownSeries.isEmpty {
-                            Text(draft.contentPath.isEmpty
-                                 ? "Set up content path above, then scan."
-                                 : "No series yet. Click \"Scan Posts\" to collect from existing posts.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 4)
-                        } else {
-                            let seriesBinding = Binding<[String]>(
-                                get: { draft.knownSeries },
-                                set: { draft.knownSeries = $0 }
-                            )
-                            CategoryTagsEditor(categories: seriesBinding)
-                                .padding(.top, 8)
-                        }
-
-                        Divider().padding(.vertical, 12)
-
-                        HStack {
-                            SectionLabel("Taxonomy")
-                            Spacer()
-                            Button("Manage…") { showTaxonomyManager = true }
-                                .disabled(draft.contentPath.isEmpty)
-                        }
-                        .padding(.bottom, 4)
-                        Text("Rename or merge categories, tags, and series across all posts.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.bottom, 4)
-
-                        Divider().padding(.vertical, 12)
-
-                        SectionLabel("Image Export")
-                            .padding(.bottom, 6)
-
-                        HStack(spacing: 8) {
-                            Text("Max size")
-                                .frame(width: 70, alignment: .trailing)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                            let isLimited = draft.maxImageDimension != nil
-                            Toggle("", isOn: Binding(
-                                get: { isLimited },
-                                set: { draft.maxImageDimension = $0 ? 1024 : nil }
-                            ))
-                            .toggleStyle(.checkbox)
-                            .labelsHidden()
-                            if let dim = draft.maxImageDimension {
-                                TextField("px", value: Binding(
-                                    get: { dim },
-                                    set: { draft.maxImageDimension = max(100, $0) }
-                                ), formatter: NumberFormatter())
-                                .textFieldStyle(.roundedBorder)
-                                .frame(width: 70)
-                                Text("px (long edge)")
-                                    .font(.callout)
-                                    .foregroundStyle(.secondary)
-                            } else {
-                                Text("No limit")
-                                    .font(.callout)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                        }
-
-                        HStack(spacing: 8) {
-                            Text("Privacy")
-                                .frame(width: 70, alignment: .trailing)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                            Toggle("Strip GPS & device metadata", isOn: $draft.stripEXIF)
-                                .toggleStyle(.checkbox)
-                                .font(.callout)
-                            Spacer()
-                        }
-                        .padding(.top, 4)
-
-                        HStack(spacing: 8) {
-                            Text("Fix old")
-                                .frame(width: 70, alignment: .trailing)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                            Button(isFixingOrientation ? "Fixing…" : "Fix Orientation") {
-                                fixOrientation()
-                            }
-                            .disabled(isFixingOrientation || draft.staticImagesPath.isEmpty)
-                            if let status = fixOrientationStatus {
-                                Text(status)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                        }
-                        .padding(.top, 4)
-
-                        Divider().padding(.vertical, 12)
-
-                        HStack {
-                            SectionLabel("Custom Frontmatter")
-                            Spacer()
-                            Button {
-                                draft.customFrontmatterFields.append(FrontmatterField(key: "", value: ""))
-                            } label: {
-                                Image(systemName: "plus")
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        .padding(.bottom, 4)
-
-                        if draft.customFrontmatterFields.isEmpty {
-                            Text("No custom fields. Click + to add a key/value pair that will be appended to every post's frontmatter.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 4)
-                        } else {
-                            VStack(spacing: 6) {
-                                ForEach($draft.customFrontmatterFields) { $field in
-                                    HStack(spacing: 6) {
-                                        TextField("key", text: $field.key)
-                                            .textFieldStyle(.roundedBorder)
-                                            .frame(width: 110)
-                                        Text(":")
-                                            .foregroundStyle(.secondary)
-                                        TextField("value", text: $field.value)
-                                            .textFieldStyle(.roundedBorder)
-                                        Button {
-                                            draft.customFrontmatterFields.removeAll { $0.id == field.id }
-                                        } label: {
-                                            Image(systemName: "minus.circle.fill")
-                                                .foregroundStyle(.red.opacity(0.7))
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                }
-                            }
-                            .padding(.top, 4)
-                        }
-
-                        Divider().padding(.vertical, 12)
-
-                        SectionLabel("Hugo")
-                            .padding(.bottom, 6)
-
-                        HStack {
-                            Text("Path")
-                                .frame(width: 70, alignment: .trailing)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
-                            TextField("hugo  (or absolute path, e.g. /opt/homebrew/bin/hugo)", text: $draft.hugoPath)
-                                .textFieldStyle(.roundedBorder)
-                                .font(.callout)
-                        }
-                        Text("Used by the Preview button to launch a local Hugo server.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 2)
-
-                        Divider().padding(.vertical, 12)
-
-                        SectionLabel("Git")
-                            .padding(.bottom, 6)
-
-                        Toggle("Auto git commit on Save", isOn: $draft.autoGitCommit)
-                            .toggleStyle(.switch)
-
-                        if draft.autoGitCommit {
-                            HStack {
-                                Text("Message")
-                                    .frame(width: 70, alignment: .trailing)
-                                    .font(.callout)
-                                    .foregroundStyle(.secondary)
-                                TextField("Add post: {{title}}", text: $draft.gitCommitTemplate)
-                                    .textFieldStyle(.roundedBorder)
-                                    .font(.callout)
-                            }
-                            Text("Use {{title}} for the post title. Runs git add -A, commit, and push in the blog root.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 2)
-                        }
-
-                        Spacer(minLength: 24)
+                SettingsPage {
+                    SettingsSection("Blog profile") {
+                        SettingsHint(settings.profiles.isEmpty
+                            ? "Choose Add Blog to create your first profile."
+                            : "Choose a blog in the sidebar to edit its settings.")
                     }
-                    .padding(24)
                 }
+            } else {
+                SettingsPage {
+                    profilePaths
+                    taxonomy
+                    imageExport
+                    frontmatter
+                    publishing
+                }
+                .id(editingProfileID)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { loadDraft() }
         .onChange(of: editingProfileID) { _ in loadDraft() }
         .onChange(of: settings.isScanning) { scanning in
@@ -662,6 +387,132 @@ private struct ProfileDetailPanel: View {
         .sheet(isPresented: $showTaxonomyManager) {
             TaxonomyManagerView(contentPath: draft.contentPath)
                 .environmentObject(settings)
+        }
+    }
+
+    @ViewBuilder private var profilePaths: some View {
+        SettingsSection("Blog profile") {
+            SettingsRow("Blog name") {
+                TextField("Blog name", text: $draft.name)
+            }
+            PathRow(label: "Blog root", placeholder: "/Users/you/blog", path: $draft.blogRoot, onChoose: pickBlogRoot)
+        }
+        SettingsSection("Hugo paths") {
+            PathRow(label: "Content", placeholder: "/Users/you/blog/content/posts", path: $draft.contentPath)
+            PathRow(label: "Images", placeholder: "/Users/you/blog/static/images", path: $draft.staticImagesPath)
+            if !draft.blogRoot.isEmpty {
+                SettingsHint("Photo Story fills in these paths from the blog root. You can edit either path.")
+            }
+        }
+        SettingsSection("Subpath templates") {
+            HStack(alignment: .top, spacing: Theme.Layout.gap) {
+                SubpathField(label: "Content posts", placeholder: "YYYY/MM", value: $draft.contentSubpath, previewSuffix: "/slug.md")
+                SubpathField(label: "Static images", placeholder: "YYYY/MM", value: $draft.staticImagesSubpath, previewSuffix: "/")
+            }
+            SettingsHint("Use YYYY, MM, and DD for dates. Leave a field blank to skip subfolders.")
+        }
+    }
+
+    private var taxonomy: some View {
+        SettingsSection("Categories, tags, and series") {
+            HStack {
+                Toggle("Auto-scan", isOn: $draft.autoScanEnabled)
+                    .toggleStyle(.checkbox)
+                    .disabled(draft.contentPath.isEmpty)
+                Spacer()
+                Button(settings.isScanning ? "Scanning…" : "Scan Posts") { settings.triggerScan() }
+                    .disabled(draft.contentPath.isEmpty || settings.isScanning)
+                Button("Manage…") { showTaxonomyManager = true }
+                    .disabled(draft.contentPath.isEmpty)
+            }
+            if let info = settings.lastScanInfo {
+                SettingsHint(info.displayText)
+            } else {
+                SettingsHint("Scan posts to collect terms. Choose Manage to rename or merge them across posts.")
+            }
+            Divider()
+            Text("Categories")
+            CategoryTagsEditor(categories: $draft.knownCategories, term: "category")
+            Divider()
+            HStack {
+                Text("Tags")
+                Spacer()
+                Text("\(draft.knownTags.count) collected").foregroundStyle(.secondary)
+            }
+            Divider()
+            Text("Series")
+            CategoryTagsEditor(categories: $draft.knownSeries, term: "series")
+        }
+    }
+
+    private var imageExport: some View {
+        SettingsSection("Image export") {
+            SettingsRow("Max size") {
+                Toggle("Limit long edge", isOn: Binding(
+                    get: { draft.maxImageDimension != nil },
+                    set: { draft.maxImageDimension = $0 ? 1024 : nil }
+                ))
+                .toggleStyle(.checkbox)
+                if let dim = draft.maxImageDimension {
+                    TextField("px", value: Binding(
+                        get: { dim }, set: { draft.maxImageDimension = max(100, $0) }
+                    ), formatter: NumberFormatter())
+                    .frame(width: Theme.Settings.numberWidth)
+                    Text("px").foregroundStyle(.secondary)
+                }
+            }
+            SettingsRow("Privacy") {
+                Toggle("Strip GPS and device metadata", isOn: $draft.stripEXIF)
+                    .toggleStyle(.checkbox)
+            }
+            SettingsRow("Existing files") {
+                Button(isFixingOrientation ? "Fixing…" : "Fix Orientation") { fixOrientation() }
+                    .disabled(isFixingOrientation || draft.staticImagesPath.isEmpty)
+            }
+            if let status = fixOrientationStatus { SettingsHint(status) }
+        }
+    }
+
+    private var frontmatter: some View {
+        SettingsSection("Custom frontmatter") {
+            ForEach($draft.customFrontmatterFields) { $field in
+                HStack {
+                    TextField("Key", text: $field.key)
+                        .frame(width: Theme.Settings.labelWidth)
+                    TextField("Value", text: $field.value)
+                    Button {
+                        draft.customFrontmatterFields.removeAll { $0.id == field.id }
+                    } label: {
+                        Label("Remove field", systemImage: "minus.circle").labelStyle(.iconOnly)
+                    }
+                    .buttonStyle(.borderless)
+                }
+            }
+            Button {
+                draft.customFrontmatterFields.append(FrontmatterField(key: "", value: ""))
+            } label: {
+                Label("Add Field", systemImage: "plus")
+            }
+            SettingsHint("Photo Story adds these fields to the frontmatter of new posts.")
+        }
+    }
+
+    @ViewBuilder private var publishing: some View {
+        SettingsSection("Hugo preview") {
+            SettingsRow("Hugo path") {
+                TextField("hugo or /opt/homebrew/bin/hugo", text: $draft.hugoPath)
+            }
+            SettingsHint("Preview uses this executable to start a local Hugo server.")
+        }
+        SettingsSection("Git") {
+            Toggle("Commit and push on Save", isOn: $draft.autoGitCommit)
+                .toggleStyle(.checkbox)
+            if draft.autoGitCommit {
+                SettingsRow("Message") {
+                    TextField("Add post: {{title}}", text: $draft.gitCommitTemplate)
+                }
+                SettingsHint("Use {{title}} for the post title. Save runs git add -A, commit, and push in the blog root.")
+            }
         }
     }
 
@@ -715,34 +566,6 @@ private struct ProfileDetailPanel: View {
 
 }
 
-// MARK: - Appearance Tab
-
-private struct AppearanceTab: View {
-    @EnvironmentObject var settings: AppSettings
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("Theme")
-            HStack {
-                Text("Appearance")
-                    .frame(width: 110, alignment: .trailing)
-                    .foregroundStyle(.secondary)
-                Picker("", selection: $settings.appTheme) {
-                    Text("System").tag("system")
-                    Text("Light").tag("light")
-                    Text("Dark").tag("dark")
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 200)
-                Spacer()
-            }
-            .padding(.top, 4)
-            Spacer()
-        }
-        .padding(24)
-    }
-}
-
 // MARK: - Photos Access Row
 
 private struct PhotosAccessRow: View {
@@ -754,7 +577,7 @@ private struct PhotosAccessRow: View {
                 .foregroundStyle(statusColor)
                 .frame(width: 16)
             Text(statusLabel)
-                .font(.callout)
+                .font(.body)
                 .foregroundStyle(.secondary)
             Spacer()
             if status != .authorized && status != .limited {
@@ -803,32 +626,22 @@ private struct UpdatesTab: View {
     @EnvironmentObject private var checker: UpdateChecker
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            SectionLabel("Software Update")
-
-            HStack(spacing: 0) {
-                Text("Installed Version")
-                    .frame(width: 150, alignment: .trailing)
-                    .foregroundStyle(.secondary)
-                Text(checker.currentVersion)
-                    .padding(.leading, 12)
+        SettingsPage {
+            SettingsSection("Software update") {
+                HStack {
+                    Text("Installed version")
+                    Spacer()
+                    Text(checker.currentVersion).monospacedDigit().textSelection(.enabled)
+                }
+                Divider()
+                statusView
             }
-
-            HStack(spacing: 0) {
-                Text("Release Notes")
-                    .frame(width: 150, alignment: .trailing)
-                    .foregroundStyle(.secondary)
-                Link("cychong47.github.io/PhotoStory", destination: URL(string: "https://cychong47.github.io/PhotoStory/")!)
-                    .padding(.leading, 12)
+            SettingsSection("Release notes") {
+                Link(destination: URL(string: "https://cychong47.github.io/PhotoStory/")!) {
+                    Label("View Photo Story release notes", systemImage: "arrow.up.right.square")
+                }
             }
-
-            Divider()
-
-            statusView
-
-            Spacer()
         }
-        .padding(24)
         .onAppear { checker.checkForUpdates() }
     }
 
@@ -848,9 +661,8 @@ private struct UpdatesTab: View {
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                 Text("Photo Story is up to date.")
+                Spacer()
                 Button("Check Again") { checker.checkForUpdates() }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.accent)
             }
 
         case .available(let tagName, let downloadURL):
@@ -861,7 +673,7 @@ private struct UpdatesTab: View {
                 }
                 if downloadURL.isEmpty {
                     Text("No download asset is attached to this release yet. Check the GitHub releases page.")
-                        .font(.callout)
+                        .font(Theme.Settings.hint)
                         .foregroundStyle(.secondary)
                 } else {
                     Button("Download Update") {
@@ -884,7 +696,7 @@ private struct UpdatesTab: View {
                     Text("Update ready to install").fontWeight(.medium)
                 }
                 Text("Photo Story will quit, replace itself, and reopen automatically.")
-                    .font(.callout)
+                    .font(Theme.Settings.hint)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Quit & Install") {
@@ -900,11 +712,9 @@ private struct UpdatesTab: View {
                     Text("Update check failed")
                 }
                 Text(message)
-                    .font(.caption)
+                    .font(Theme.Settings.hint)
                     .foregroundStyle(.secondary)
                 Button("Try Again") { checker.checkForUpdates() }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.accent)
             }
         }
     }
@@ -912,13 +722,72 @@ private struct UpdatesTab: View {
 
 // MARK: - Shared sub-components
 
-private struct SectionLabel: View {
+private struct SettingsPage<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Layout.inset) {
+                content()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Theme.Layout.inset)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+private struct SettingsSection<Content: View>: View {
+    let title: String
+    let content: () -> Content
+
+    init(_ title: String, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.content = content
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Layout.small) {
+            Text(title).font(Theme.Settings.heading).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: Theme.Layout.gap) {
+                content()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Theme.Settings.cardInset)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.Settings.radius))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.Settings.radius)
+                    .strokeBorder(Theme.hairline.opacity(0.5))
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+private struct SettingsHint: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text)
-            .font(.headline)
-            .padding(.bottom, 8)
+            .font(Theme.Settings.hint)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct SettingsRow<Content: View>: View {
+    let title: String
+    let content: Content
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        HStack(spacing: Theme.Layout.gap) {
+            Text(title).frame(width: Theme.Settings.labelWidth, alignment: .leading)
+            content
+        }
     }
 }
 
@@ -929,15 +798,13 @@ private struct PathRow: View {
     var onChoose: (() -> Void)? = nil
 
     var body: some View {
-        HStack {
-            Text(label)
-                .frame(width: 110, alignment: .trailing)
-                .foregroundStyle(.secondary)
+        SettingsRow(label) {
             TextField(placeholder, text: $path)
+                .accessibilityLabel(label)
                 .truncationMode(.middle)
-            Button("Choose…") { onChoose != nil ? onChoose!() : pickFolder() }
+            Button("Choose…", action: onChoose ?? pickFolder)
+                .accessibilityLabel("Choose \(label) folder")
         }
-        .padding(.bottom, 6)
     }
 
     private func pickFolder() {
@@ -961,13 +828,11 @@ private struct SubpathField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
             TextField(placeholder, text: $value)
             if !value.isEmpty {
                 let resolved = AppSettings.resolveSubpath(value, for: Date())
                 Text("→ …/\(resolved)\(previewSuffix)")
-                    .font(.caption)
+                    .font(Theme.Settings.hint)
                     .foregroundStyle(.secondary)
             }
         }
@@ -977,6 +842,7 @@ private struct SubpathField: View {
 
 private struct CategoryTagsEditor: View {
     @Binding var categories: [String]
+    let term: String
     @State private var newText = ""
     @State private var showInput = false
 
@@ -989,11 +855,12 @@ private struct CategoryTagsEditor: View {
             ) {
                 ForEach(categories, id: \.self) { cat in
                     HStack(spacing: 3) {
-                        Text(cat).font(.caption)
+                        Text(cat)
                         Button {
                             categories.removeAll { $0 == cat }
                         } label: {
-                            Image(systemName: "xmark").font(.system(size: 8, weight: .bold))
+                            Image(systemName: "xmark").font(Theme.Settings.hint.weight(.medium))
+                                .accessibilityLabel("Remove \(cat)")
                         }
                         .buttonStyle(.plain)
                     }
@@ -1005,17 +872,17 @@ private struct CategoryTagsEditor: View {
             }
             HStack(spacing: 6) {
                 if showInput {
-                    TextField("New category", text: $newText)
+                    TextField("New \(term)", text: $newText)
                         .frame(width: 160)
                         .onSubmit { commitNew() }
                     Button("Add") { commitNew() }
                     Button("Cancel") { showInput = false; newText = "" }
                         .foregroundStyle(.secondary)
                 } else {
-                    Button("+ Add category") { showInput = true }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Color.accentColor)
-                        .font(.caption)
+                    Button { showInput = true } label: {
+                        Label("Add \(term)", systemImage: "plus")
+                    }
+                    .buttonStyle(.borderless)
                 }
             }
         }

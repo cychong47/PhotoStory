@@ -32,25 +32,26 @@ struct WelcomeView: View {
                     Text("Photo Story")
                         .font(.system(.largeTitle, design: .rounded).weight(.bold))
                 }
+                .padding(.bottom, Theme.Layout.brandGap - Theme.Layout.inset)
                 HStack(spacing: Theme.Layout.gap) {
+                    WelcomeActionTile(title: "Curate Photos", symbol: "photo.stack", tint: Theme.curateTint) { onCurate?() }
+                        .keyboardShortcut("k", modifiers: .command)
+                        .help("Curate Photos (⌘K)")
                     ActionFace(title: isDragTargeted ? "Drop Photos" : "Drag Photos",
                                symbol: isDragTargeted ? "tray.and.arrow.down.fill" : "photo.on.rectangle.angled",
                                tint: Theme.photoTint, dropTarget: true, highlighted: isDragTargeted)
                         .accessibilityElement(children: .combine)
                         .accessibilityHint("Drop photos anywhere in this window.")
                         .help("Drag photos here from Photos or Finder")
+                    WelcomeActionTile(title: "OCR Screenshots", symbol: "text.viewfinder", tint: Theme.scanTint) { onOCR?() }
+                        .help("Recognize text in screenshots")
                     WelcomeActionTile(title: "New Post", symbol: "square.and.pencil", tint: Theme.composeTint,
                                       action: startTextPost)
                         .keyboardShortcut("n", modifiers: .command)
                         .help("New Post (⌘N)")
-                    WelcomeActionTile(title: "OCR Screenshots", symbol: "text.viewfinder", tint: Theme.scanTint) { onOCR?() }
-                        .help("Recognize text in screenshots")
                     WelcomeActionTile(title: "Browse Posts", symbol: "doc.text.magnifyingglass", tint: Theme.libraryTint) { onBrowse?() }
                         .keyboardShortcut("b", modifiers: .command)
                         .help("Browse Posts (⌘B)")
-                    WelcomeActionTile(title: "Curate Photos", symbol: "photo.stack", tint: Theme.curateTint) { onCurate?() }
-                        .keyboardShortcut("k", modifiers: .command)
-                        .help("Curate Photos (⌘K)")
                 }
                 .frame(maxWidth: Theme.Layout.actionWidth)
 
