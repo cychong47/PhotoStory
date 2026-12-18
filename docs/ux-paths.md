@@ -1,292 +1,66 @@
-# Photolog UX Paths
+# Photo Story workflows
 
-This document describes the intended user paths from the main window into each major workflow: drag photos, New Post, Browse Posts, and Curate Photos.
+The Mac welcome screen has five actions in one row. **Resume Draft** opens the latest autosaved draft when one exists. **Resume Curation** returns to the current scan without asking for dates again.
 
-## Navigation Principle
-
-Photolog should preserve the user's workflow context.
-
-When a user enters the editor from a workspace, closing, canceling, or saving should return them to that workspace rather than always returning to the starting screen.
-
-The main workspaces are:
-
-- **Start** — the welcome screen and global entry point
-- **Browse Posts** — the existing-post library
-- **Curate Photos** — the photo-event curation workspace
-- **Post Editor** — the writing and save/preview surface
-
-## Overall Path Map
+[Light appearance](images/welcome-light.png) · [Dark appearance](images/welcome-dark.png) · [Troubleshooting](operations.md)
 
 ```mermaid
 flowchart TD
-    Start[Start Screen]
-    Drop[Drop Photos]
-    NewPost[New Post]
-    Browse[Browse Posts]
-    CurateStart[Curate Photos]
-    Resume[Resume Curation]
-    DateRange[Select Date Range]
-    Curation[Photo Curation Workspace]
-    MainEditor[Post Editor]
-    EditorWindow[Post Editor Window]
-
-    Start --> Drop --> MainEditor
-    Start --> NewPost --> MainEditor
-    Start --> Browse
-    Start --> CurateStart --> DateRange --> Curation
-    Start --> Resume --> Curation
-
-    Browse -->|Select existing post| EditorWindow
-    Curation -->|Create Post| EditorWindow
-
-    MainEditor -->|Save or Reset from one-off flow| Start
-    EditorWindow -->|Save or close browsed post| Browse
-    EditorWindow -->|Save or close| Curation
+    Start[Welcome]
+    Start -->|Drag Photos or New Post| Main[Main editor]
+    Start -->|Browse Posts| Browse[Post list]
+    Browse -->|Open a post| Editor[Separate editor window]
+    Start -->|Curate Photos| Scan[Choose dates and scan]
+    Scan --> Events[Events]
+    Start -->|Resume Curation| Events
+    Events -->|Merge Events| Events
+    Events -->|Create Post or Add to Existing Post| Editor
+    Start -->|OCR Screenshots| OCR[Screenshot browser]
+    OCR -->|Preview OCR| Review[Review and edit text]
+    Review -->|Save Notes| Notes[Markdown notes]
+    OCR -->|Save Without Preview| Notes
+    OCR -->|Delete from Photos| Photos[Photos library]
 ```
 
-## Start Screen
+## Choose a post workflow
 
-The Start screen is the hub for beginning work.
+| Goal | Start here | What happens |
+| --- | --- | --- |
+| Write with files from Photos or Finder | Drag Photos | The main editor opens with staged files and image links. |
+| Start with text | New Post (`⌘N`) | A blank post opens in the main editor. |
+| Edit a saved post | Browse Posts (`⌘B`) | The list shows the post count and highlights the hovered row. Selecting a row opens a separate editor. |
+| Write from a date range | Curate Photos (`⌘K`) | Choose dates and select photos. Create Post opens a separate editor and keeps curation available. |
+| Append images to an existing post | Curate Photos → Add to Existing Post | Choose the post and click **Edit**. New links appear at the bottom. The title, date, and categories stay unchanged unless edited. |
 
-Available paths:
+## Combine events on Mac or web
 
-- Drag photos into the app
-- Create a New Post
-- Browse Posts
-- Curate Photos
-- Resume Curation, when a curation session already exists
+For example, a walk and dinner might appear as separate events. To keep both headings in a single draft, select photos in each event and create the draft directly. To use one heading for the day, merge the events first.
 
-The Start screen should not be treated as the universal return destination. It is only the correct return destination when the user began from Start without entering another workspace.
+1. On Mac, choose **Merge Events…** above the event list. In a browser, scan under **Find events**, then choose **Merge Events…**.
+2. Check two or more events. On Mac, the active event starts checked. Events can be on different days or separated by other events.
+3. Enter a heading, or leave the field blank for **Merged Event**. Keep your existing photo picks or check **Select all photos in the merged event**.
+4. Click **Merge Events**. Review the combined timeline and any selections outside the group. Those other selections will appear under their own headings.
+5. Choose **Create Post** on Mac or **Create draft from selected photos** on the web. The merged heading uses the date of the earliest photo in the group. Finish saving the post on the Mac.
 
-## Drag Photos Path
+Merging changes the current scan only. Scanning again rebuilds the suggested events and clears selections. A merge leaves Photos originals, albums, and existing drafts untouched. See [how events are grouped](clustering-algorithm.md).
 
-### Current Intent
+## Save, preview, and reset
 
-Drag-and-drop is a fast one-off creation flow.
+- **Save** writes the post and any new attachments. The main editor shows a confirmation. A separate editor closes after a successful save and any configured Git push.
+- **Preview** saves locally before opening Hugo in a browser. It skips Git automation.
+- **Reset** discards the new draft and its staging files. After a save or preview, confirming Reset can also delete the newly saved post and media it created. Reused images stay in place.
+- **Discard Changes** abandons unsaved edits to an existing post. Changing a post date leaves already published image files in place.
 
-### Expected Path
+## OCR Screenshots
 
-```mermaid
-flowchart LR
-    Start[Start]
-    Drop[Drop Photos]
-    Editor[Post Editor]
-    SaveReset[Save / Reset]
+Choose a date range and select screenshots. The Mac action bar keeps the selection count visible as you scroll. Double-click a thumbnail to inspect the full-resolution image. Set **Settings → OCR → Default thumbnail size** to 80–240 points. **Reset** restores 200 points. Zoom changes made in the browser apply only until you leave it.
 
-    Start --> Drop --> Editor --> SaveReset --> Start
-```
+| Action | Result |
+| --- | --- |
+| Clear (Mac) | Deselects the screenshots. |
+| Preview OCR | Opens recognized text for editing. On Mac, **Save Notes** writes the reviewed batch. On the web, save each preview separately. |
+| Save Without Preview | Writes one Markdown note per successful screenshot to the active profile’s content folder. |
+| Compare Both | Sends selected images to the configured PaddleOCR service and displays results alongside Apple Vision. No notes are written. |
+| Delete from Photos (Mac only) | The trash button or `⌘Delete` sends the selection to Photos in a single request. Photo Story adds no extra confirmation. |
 
-### Expected Behavior
-
-- Dropping photos creates a new draft immediately.
-- The editor may replace the Start screen because there is no prior workspace to preserve.
-- **Reset** discards the draft and staged files, then returns to Start.
-- **Save** writes the post and images to the configured Hugo repo.
-- **Preview** saves locally without git automation, starts Hugo if needed, and opens the current saved post.
-
-## New Post Path
-
-### Current Intent
-
-New Post is a blank one-off creation flow.
-
-### Expected Path
-
-```mermaid
-flowchart LR
-    Start[Start]
-    NewPost[New Post]
-    Editor[Post Editor]
-    SaveCancel[Save / Cancel]
-
-    Start --> NewPost --> Editor --> SaveCancel --> Start
-```
-
-### Expected Behavior
-
-- New Post opens an empty editor draft.
-- **Cancel** returns to Start.
-- **Save** writes the post to the configured Hugo repo.
-- This path does not need to return to Browse Posts or Curate Photos because it did not begin from those workspaces.
-
-## Browse Posts Path
-
-### Previous Problem
-
-Browse Posts currently behaves like a temporary state. After selecting a post, the app leaves Browse Posts and opens the editor in the main window. When the user cancels or finishes editing, the app returns to Start instead of Browse Posts.
-
-This is confusing because the user was browsing a collection and expects to return to that collection after editing one item.
-
-### Implemented Behavior
-
-Browse Posts now remains open. Selecting a post creates an independent editor draft and opens it in a separate Post Editor window.
-
-### Expected Path
-
-```mermaid
-flowchart LR
-    Start[Start]
-    Browse[Browse Posts]
-    Select[Select Existing Post]
-    Editor[Post Editor Window]
-    Finish[Save / Cancel]
-
-    Start --> Browse --> Select --> Editor --> Finish --> Browse
-```
-
-### Expected Behavior
-
-- Browse Posts should remain the user's active workspace.
-- Selecting a post opens an editor window for that post.
-- **Cancel** should discard unsaved changes and return to Browse Posts.
-- **Save** should save changes and either:
-  - stay in the editor with saved status, or
-  - return to Browse Posts with the list refreshed.
-- Returning to Browse Posts should preserve list position and ideally the selected row.
-- Button labels should reflect context, such as **Back to Browse** or **Cancel Editing**, rather than only generic **Cancel**.
-
-### Recommended Implementation Direction
-
-Implemented:
-
-```mermaid
-flowchart TD
-    Browse[Browse Posts Window]
-    Editor[Post Editor Window]
-    Focus[Browse Posts Window Still Available]
-
-    Browse -->|Open selected post| Editor
-    Editor -->|Save / Close / Cancel| Focus
-```
-
-Acceptable minimum:
-
-```mermaid
-flowchart TD
-    Browse[Browse Posts]
-    State[Store returnDestination = Browse Posts]
-    Editor[Editor Replaces Browse]
-    Restore[Restore Browse Posts]
-
-    Browse --> State --> Editor -->|Cancel or post-save exit| Restore
-```
-
-## Curate Photos Path
-
-### Current Intent
-
-Curate Photos is a repeated creation workflow. The user usually selects different groups of photos and creates multiple posts.
-
-### Expected Path
-
-```mermaid
-flowchart TD
-    Start[Start]
-    Curate[Curate Photos]
-    DateRange[Select Date Range]
-    Workspace[Photo Curation Workspace]
-    Select[Select Event Photos]
-    Create[Create Post]
-    Editor[Post Editor Window]
-
-    Start --> Curate --> DateRange --> Workspace
-    Workspace --> Select --> Create --> Editor
-    Editor -->|Save / Close Editor| Workspace
-```
-
-### Expected Behavior
-
-- The curation workspace should remain open while posts are created.
-- Creating a post should not replace or destroy the curation view.
-- The user should be able to create multiple posts from different events without reloading the same date range.
-- The selected event, scroll position, date range, and photo selections should remain stable after opening an editor.
-- **Change Date Range** should explicitly warn that it will rescan and reset current curation selections.
-
-### Suggested Labeling
-
-- Use **Create Post** instead of **Export**.
-- Avoid showing raw markdown as the primary step unless it is explicitly an advanced action.
-- If a markdown sheet remains, its primary action should be **Create Post**, not **Open Post Editor**.
-
-## Resume Curation Path
-
-### Expected Path
-
-```mermaid
-flowchart TD
-    Start[Start]
-    Resume[Resume Curation]
-    Workspace[Existing Photo Curation Workspace]
-    Create[Create Post]
-    Editor[Post Editor Window]
-
-    Start --> Resume --> Workspace
-    Workspace --> Create --> Editor
-    Editor -->|Save / Close Editor| Workspace
-```
-
-### Expected Behavior
-
-- Resume Curation should restore the previous curation state.
-- It should not ask for the date range again unless the user chooses **Change Date Range**.
-- If a curation session exists, Resume Curation should be visually prominent enough that the user understands work is already in progress.
-
-## Post Editor Behavior By Source
-
-The Post Editor should know where it came from.
-
-| Source | Editor Type | Cancel / Reset Destination | Save Destination |
-| --- | --- | --- | --- |
-| Drag Photos | Main-window editor or separate editor | Start | Stay in editor or Start |
-| New Post | Main-window editor or separate editor | Start | Stay in editor or Start |
-| Browse Posts | Prefer separate editor window | Browse Posts | Stay in editor or Browse Posts |
-| Curate Photos | Separate editor window | Curate Photos remains open | Curate Photos remains open |
-| Resume Curation | Separate editor window | Curate Photos remains open | Curate Photos remains open |
-
-## Recommended Unified Model
-
-The cleanest long-term model is:
-
-```mermaid
-flowchart TD
-    Main[Main Window: Workspace]
-    Start[Start]
-    Browse[Browse Posts]
-    Curation[Curate Photos]
-    Editor[Post Editor: Task Window]
-
-    Main --> Start
-    Main --> Browse
-    Main --> Curation
-
-    Start -->|Drop Photos / New Post| Editor
-    Browse -->|Open Post| Editor
-    Curation -->|Create Post| Editor
-
-    Editor -->|Close / Save / Cancel| Main
-```
-
-Under this model:
-
-- Start remains available.
-- Browse Posts remains available while editing selected posts.
-- Curate Photos remains available while creating multiple posts.
-- Drag Photos and New Post can also open editor windows, making all post creation consistent.
-
-This avoids hidden state transitions and makes repeated workflows predictable.
-
-## Minimum UX Fix
-
-If the app keeps the current single-window editor for now, the first fix should be:
-
-```mermaid
-flowchart LR
-    Browse[Browse Posts]
-    Select[Select Post]
-    Editor[Editor]
-    Exit[Cancel / Save Exit]
-
-    Browse --> Select --> Editor --> Exit --> Browse
-```
-
-This addresses the most confusing path because Browse Posts is clearly a workspace, not a one-off action.
+Saving a note adds its screenshot to the **OCR** album. Saving never deletes the original. **Delete from Photos** affects the library and devices using iCloud Photos. Saved notes remain on disk. See [OCR troubleshooting](operations.md#ocr).

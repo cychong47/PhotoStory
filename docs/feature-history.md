@@ -1,10 +1,25 @@
-# Photolog Feature History
+# Photo Story feature history
 
 This document tracks implemented product capabilities at a feature level.
 `HISTORY.md` remains the release changelog parsed by CI, while this file records
 completed roadmap items and the user workflow they enable.
 
 ## Implemented
+
+### December 18, 2026
+
+| Version | Workflow change |
+| --- | --- |
+| v1.21.88 | [Merge Events](ux-paths.md#combine-events-on-mac-or-web) combines groups under one heading while retaining photo choices or selecting the entire group. |
+| v1.21.87 | Settings → OCR stores a default thumbnail size separately from temporary zoom. |
+| v1.21.86 | The Mac OCR browser starts at 200 points, up from 140. |
+| v1.21.85 | Photos handles confirmation for one deletion batch. Photo Story removed its extra dialog. |
+| v1.21.84 | The Mac OCR browser can delete selected screenshots from Photos while keeping Markdown notes. |
+| v1.21.83 | The Mac welcome screen gained the photo-book logo and hover feedback. Browse Posts shows the count, and OCR keeps selection and batch controls visible. |
+| v1.21.82 | Shared image processing stops on failures. Imports preserve same-named files, and saving edits exports new attachments while protecting published media. |
+| v1.21.81 | OCR reports missing content folders. Migration checks legacy profiles, and the test host isolates settings and drafts. |
+
+See [release history](../HISTORY.md) for individual release notes and [operations](operations.md) for troubleshooting.
 
 ### Photo Date Quick Picks
 

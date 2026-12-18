@@ -10,4 +10,10 @@ Photo Story operates on personal photos and a user's local blog. The Mac app is 
 - Releases currently use ad-hoc signing. The updater checks bundle identity and code-signature consistency, but ad-hoc signing does not establish a verified publisher identity. Changing bundle identity or signing can cause macOS to request Photos permission again.
 - OCR notes and exported photos are written to the selected blog directories. Preview and comparison should not create notes or change albums. Existing OCR note files are not overwritten.
 
+## Photos and publishing
+
+- The Mac OCR trash action deletes originals from the Photos library and can propagate through iCloud Photos. Saved Markdown notes remain on disk. **Clear**, OCR conversion, and event merging do not delete originals. Browser clients cannot invoke this deletion action.
+- When image metadata removal is enabled, processing failures stop export. Photo Story does not fall back to publishing the original image. Videos are copied unchanged and may retain metadata.
+- A curation export can write files before the editor opens. Review the Hugo working tree before enabling automatic Git publishing, especially after an interrupted batch.
+
 For a suspected credential exposure, revoke or rotate the affected credential at its provider and review any exposed history and access. Report security-sensitive issues privately to the repository maintainer when a private reporting channel is available; avoid posting secrets in public issues.

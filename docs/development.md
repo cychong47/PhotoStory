@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-Use macOS with Xcode and command-line tools, Git, and XcodeGen. The project targets macOS 13 or later. `project.yml` is the XcodeGen source of truth; the generated Xcode project and scheme are named `Photolog` even though the app bundle is `PhotoStory.app`.
+Use macOS with Xcode and command-line tools, Git, and XcodeGen. Install Node.js to run the browser checks. The project targets macOS 13 or later. `project.yml` is the XcodeGen source of truth; the generated Xcode project and scheme are named `Photolog` even though the app bundle is `PhotoStory.app`.
 
 The project instructions require the XcodeGen binary at `/tmp/xcodegen_bin/xcodegen/bin/xcodegen`. The CI workflow shows how it obtains version 2.45.2.
 
@@ -18,6 +18,15 @@ bash tests/companion-cli-update.test.sh
 The test scheme sets `PHOTO_STORY_TEST_MODE=1` to isolate the app test host's settings and drafts. Tests that create settings or files should use unique temporary suites/directories; never write fixtures to a user's real profile, Photos library, or Hugo site. A successful unit test run does not prove a live Photos permission, iCloud download, album change, browser interaction, or external OCR service works; verify those separately when changing their behavior.
 
 To compile a local release build, follow the **Building** section of the [README](../README.md). A normal unsigned Xcode build is not equivalent to the release package: CI builds a universal CLI, adds it to the bundle, signs the CLI and app with ad-hoc signatures and entitlements, then verifies the archive.
+
+## Regression checks
+
+| Area | Coverage |
+| --- | --- |
+| Event merging | `CurationStoreTests` checks nonadjacent events and selection preservation. `RemoteCurationServiceTests` exercises merge and draft creation over HTTP. The Node merge test checks browser controls with a simulated DOM. |
+| OCR | `ScreenshotOCRTests` covers note destinations and thumbnail defaults. `ScreenshotDeletionTests` uses a substitute deletion function to verify selection, cancellation, and failure handling without deleting library assets. |
+| Media safety | `MediaSafetyTests` checks image metadata, failed processing, conflicting filenames, preview saves, and date changes. |
+| Welcome screen | `MainWindowSizingTests` renders light and dark appearances and checks the bundled book icon. |
 
 ## Where to change things
 

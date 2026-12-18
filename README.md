@@ -8,7 +8,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
   <img src="docs/images/welcome-light.png" alt="Photo Story welcome screen with five actions in a single row and a Resume Curation shortcut" width="800">
 </picture>
 
-For contributors and operators: [Architecture](docs/architecture.md) · [Development and testing](docs/development.md) · [Operations](docs/operations.md) · [Security and data handling](docs/security.md).
+[User workflows](docs/ux-paths.md) · [Architecture](docs/architecture.md) · [Development and testing](docs/development.md) · [Operations](docs/operations.md) · [Security and data handling](docs/security.md).
 
 ---
 
@@ -23,8 +23,8 @@ For contributors and operators: [Architecture](docs/architecture.md) · [Develop
 - **Screenshot OCR** — select screenshots, preview and save recognized text, compare OCR engines, and see clear errors for missing content folders
 - **Add photos to an existing post** — select photos in curation, choose a post, and open the editor with the new image links appended and existing metadata retained
 - **Companion CLI** — run `photostory` to retrieve the remote access code, inspect versions and browser sessions, and update either app from a remote shell while retaining remote-service settings
-- **Settings shortcuts and remote sharing** — open Settings from the main or curation toolbar, copy the iPad access code and Tailscale address, and serve the interface under `/photostory/`
-- **iPad remote curation** — access the running Mac app over Tailscale to browse photo events, select photos, and create and edit shared drafts
+- **Settings shortcuts and remote sharing** — open Settings from the main or curation toolbar, copy the remote access code and Tailscale address, and serve the interface under `/photostory/`
+- **Remote curation** — access the running Mac app over Tailscale to browse photo events, select photos, and create and edit shared drafts
 
 - **Drag & drop from Photos.app or Finder** — uses `NSFilePromiseReceiver` to handle Photos.app drags
 - **Welcome action launcher** — the start window presents five icon-and-label actions in a single row, including screenshot OCR
@@ -48,7 +48,6 @@ For contributors and operators: [Architecture](docs/architecture.md) · [Develop
 - **Categories & tags management** — scan existing posts to collect categories and tags; pick or add inline in the editor via suggestion menu
 - **Image URL preview** — live preview of the effective image URL in Settings
 - **Import progress indicator** — frosted-glass overlay with progress bar during photo import
-- **Duplicate photo prevention** — same filename dropped twice is silently ignored
 - **Image file permissions** — copied images set to `0644` so web servers (nginx) can serve them
 - **Multi-blog profiles** — manage multiple Hugo sites; each profile has its own paths, subpath templates, categories, and custom frontmatter fields; switch active blog in the post editor
 - **Custom frontmatter fields** — define extra key/value pairs per profile (e.g. `author`, `description`) appended to every post's frontmatter
@@ -57,12 +56,12 @@ For contributors and operators: [Architecture](docs/architecture.md) · [Develop
 - **EXIF metadata stripping** — GPS coordinates and device info are removed from images on export by default to protect user privacy
 - **Settings export / import** — transfer all profiles and configuration to another Mac via a JSON file
 - **Theme switcher** — System / Light / Dark, fully adaptive warm-cream / dark-charcoal palette
-- **Tabbed Settings window** — General (master-detail) and Appearance tabs; categories management merged into the General detail panel
+- **Tabbed Settings window** — Blog, Appearance, OCR, Remote, and Updates tabs
 - **Quit on window close** — closing the main window also dismisses Settings and quits the app
 - **Post list view** — "Browse Posts" on the welcome screen lists all existing posts in the content directory sorted by date with date, draft, series, and category metadata; select any post to re-edit it in a separate editor window while Browse stays open
 - **Auto git commit on Save** — per-profile toggle in Settings; runs `git add -A && git commit && git push` in the blog root after each Save; commit message template supports `{{title}}`
 - **Save-before-preview** — Preview saves the current draft locally without git automation before starting Hugo and opening the post in the browser
-- **Taxonomy manager** — Settings → General → Manage…; lists all categories, tags, and series with post counts; rename a term or merge two terms across every post in the content directory
+- **Taxonomy manager** — Settings → Blog → Manage…; lists all categories, tags, and series with post counts; rename a term or merge two terms across every post in the content directory
 - **Photo Curation Workspace** — scan a vacation photo folder (`⌘K`); Photos-library curation prefers original/base asset resources for metadata, shows camera make/model next to each photo timestamp, shows the selected event's resource plus timestamp and date-filter decisions in the sidebar, submits explicit `yyyy-MM-dd` date fields, can apply a manual UTC offset to no-GPS/no-timezone Photos, uses capture-local date and time from separated EXIF offsets, subsecond EXIF fields, inline EXIF offsets, GPS-derived timezones from PhotoKit or original metadata, camera-local EXIF when GPS is absent, or Photos' own date when EXIF is missing, sorts and numbers event rows by the displayed capture time, uses the visible event day for created post filenames, and keeps the date range editable from the curation toolbar
 - **Curation filename visibility** — curation grid thumbnails show each photo filename so large selections can be checked without opening every preview
 - **Curation filename stability** — curation thumbnails use filenames captured during ingestion instead of querying Photos resources during rendering
@@ -91,7 +90,7 @@ For contributors and operators: [Architecture](docs/architecture.md) · [Develop
 
 ### 1. Configure Settings
 
-Open **Settings** (`⌘,`) → **General** before first use. Create a blog profile for each Hugo site.
+Open **Settings** (`⌘,`) → **Blog** before first use. Create a blog profile for each Hugo site.
 
 **Profile fields:**
 
@@ -109,7 +108,7 @@ Leave a subpath empty to put all files flat in the root directory.
 
 The image URL prefix (used in markdown `![]()` references) is automatically derived from the blog root and images path — no manual configuration needed.
 
-**Categories — Scan Posts:** In Settings → **General**, select a blog profile and click **Scan Posts** to collect all existing `categories:` values from that profile's Hugo markdown files. Re-scan any time after adding posts outside the app.
+**Categories — Scan Posts:** In Settings → **Blog**, select a blog profile and click **Scan Posts** to collect all existing `categories:` values from that profile's Hugo markdown files. Re-scan any time after adding posts outside the app.
 
 **Transferring settings to another Mac:**
 
@@ -125,7 +124,7 @@ Drag photos from **Photos.app** or **Finder** and drop them onto the app window.
 - Photos are copied to a staging area while you compose the post.
 - EXIF `DateTimeOriginal` is read from each photo to derive the date prefix.
 - Filenames are normalised: `2026-03-05-IMG_1234.jpg`
-- Duplicate photos (same filename) are ignored if dropped again.
+- When a staged filename is already in use, Photo Story adds a suffix such as `-2` to keep both imports. Check the photo strip before saving if you dropped the same file twice.
 - A progress bar is shown during import.
 
 ---
@@ -188,15 +187,19 @@ rsync -av public/ user@server:/var/www/html/
 
 ---
 
-### iPad access over Tailscale
+### Browser access over Tailscale
 
 Keep Photo Story open on the Mac and grant it Photos access. In **Settings → Remote**, start the service and copy its access code. The service listens only on `127.0.0.1:8768`; copy and run the Tailscale setup command shown in Remote settings to make it available at `/photostory/` on your private tailnet. Refresh the address in Remote settings, copy it, and open it in a browser. Enter the access code, which changes whenever the service restarts.
 
-Choose a date range, scan, select photos from one or more events, and create a draft. Edit its title and Markdown on the iPad or resume it in the Mac app. Creating a draft exports its selected photos using the active blog profile; final post saving and publishing are performed in the Mac app. A single shared web curation session is supported. The page reports service loss after it loads; if the Mac service is stopped before the first visit, Safari displays its own connection error. To disable only this proxy, run `tailscale serve --https=443 --set-path=/photostory off`.
+Choose a date range, scan, select photos from one or more events, and create a draft. Edit its title and Markdown in the browser or resume it in the Mac app. Creating a draft exports its selected photos using the active blog profile; final post saving and publishing are performed in the Mac app. A single shared web curation session is supported. The page reports service loss after it loads; if the Mac service is stopped before the first visit, Safari displays its own connection error. To disable only this proxy, run `tailscale serve --https=443 --set-path=/photostory off`.
 
 ### Screenshot OCR
 
-Choose **OCR Screenshots** on the main screen, navigate the date range, and select screenshots. On Mac, use **Clear** to deselect all screenshots. Double-click a screenshot to view its full-resolution current image and use the zoom slider to read detail. Choose **Preview OCR** to review and edit the recognized text before saving, or **Save Without Preview** to write notes immediately. The web interface offers the same text-preview options; save each preview separately. Each note is saved in the active blog's content folder as `OCR <original filename>.md`, and successfully saved screenshots are added to the Photos album **OCR**. Previewing alone creates no files or album entries. Existing notes are never overwritten. Photos access is required, including iCloud access for screenshots stored in iCloud. Set the date window from one to twelve months in Settings → OCR; the arrows shift it by one month. In **Settings → OCR → Default thumbnail size**, choose 80–240 points or click **Reset** to restore 200 points. Changing the setting updates the open browser. The browser’s zoom slider only affects the current session and leaves OCR resolution unchanged.
+Choose **OCR Screenshots** on the main screen, browse by date, and select screenshots. On Mac, double-click a screenshot to preview it at full resolution.
+
+Choose **Preview OCR** to review and edit the recognized text before saving, or **Save Without Preview** to write notes immediately. The web interface offers the same text-preview options; save each preview separately. Each note is saved in the active blog's content folder as `OCR <original filename>.md`, and successfully saved screenshots are added to the Photos album **OCR**. Previewing alone creates no files or album entries. Existing notes are never overwritten. Photos access is required, including iCloud access for screenshots stored in iCloud.
+
+In **Settings → OCR**, choose a date window of one to twelve months. The arrows shift it by one month. Set **Default thumbnail size** to 80–240 points or click **Reset** to restore 200 points. Changing the setting updates the open browser. The browser’s zoom slider only affects the current session and leaves OCR resolution unchanged.
 
 **Delete from Photos (Mac only)** — check your selection, then click the trash button or press ⌘Delete. Photo Story sends one batch to Photos and leaves confirmation to macOS. This deletes the originals from the Photos library, including devices synced with iCloud Photos. You can recover them from Recently Deleted for 30 days. Saved Markdown notes stay in place. Use **Clear** to deselect screenshots without deleting them. Saving OCR notes never triggers deletion.
 

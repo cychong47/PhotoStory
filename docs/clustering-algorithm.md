@@ -31,7 +31,7 @@ highest-resolution frame as the primary.
 ### Time only (`clusterByTimeOnly`)
 
 ```
-sort by timestamp
+sort by capture-local display time
 for each consecutive pair (prev, curr):
     if curr.time − prev.time > temporalThreshold  →  new group
     else                                           →  same group
@@ -47,7 +47,7 @@ evening activity into a single event just because every adjacent gap is below th
 ### Time + location (`clusterByTimeAndLocation`)
 
 ```
-sort by timestamp
+sort by capture-local display time
 for each consecutive pair (prev, curr):
     dt = curr.time − prev.time
     dd = haversine(currentGroup.centroid, curr.coord)
@@ -67,7 +67,7 @@ splits; they can still trigger a time-gap split.
 ### Location only (`clusterByLocationOnly`)
 
 ```
-sort by timestamp
+sort by capture-local display time
 for each curr:
     dd = haversine(currentGroup.centroid, curr.coord)
     if dd > spatialThreshold  →  new group, reset centroid
@@ -98,6 +98,18 @@ not add hidden splits while the user is refining an event.
 `computeGroupAssignments` returns a `[Int]` (one group index per asset in original
 order) used for live color-coding in the grid. `applySplit` in `CurationStore`
 calls `splitIntoGroups` and replaces the original cluster with the sub-clusters.
+
+---
+
+## Merge Events
+
+`CurationStore.mergeEvents` combines complete events from the current scan on Mac and web. The user may choose nonadjacent events, including events on different days. The operation requires at least two distinct, current event IDs and stops during a scan or export.
+
+1. Gather every asset from the chosen events and sort by `displaySortDate`, the capture-local time used by the grid. Preserve existing selections unless the user requests all photos in the group.
+2. Create one event with a new ID, the supplied name (default **Merged Event**), and the first and last photos’ timestamps. Insert it at the earliest chosen row and focus its first photo. Other events retain their selections.
+3. Export only selected photos. The merged group contributes one heading dated from its earliest photo. A post containing several selected groups takes its date from the earliest selected group.
+
+A manual merge can span the automatic four-hour limit. It does not rerun clustering, change Photos albums, or write a post. A fresh scan rebuilds the groups. Splitting later uses the current split thresholds, so it may produce different boundaries.
 
 ---
 

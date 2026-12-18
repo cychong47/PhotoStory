@@ -43,7 +43,6 @@ description: Full feature list for Photo Story — a native macOS app for creati
 - **Revise writing panel** — the post editor can run grouped local writing checks for Korean spelling corrections, repeated words, long sentences, and missing image alt text, with each suggestion applied or ignored only when selected
 - **Preview filename captions** — the post editor preview shows each media filename below its rendered image or video placeholder for editing reference only; captions are not written into the markdown file
 - **Autosaved post drafts** — separate editor-window drafts persist unsaved post metadata and selected photo references, then expose a Resume Draft action on the welcome screen after restart or update
-- **Post save confirmation** — successful Save keeps the editor visible, shows a dismissible auto-hiding confirmation, and clears the saved editor draft only after the editor window closes
 - **External editor live reload** — body text in the editor refreshes automatically when the post file is modified by an external editor (VSCode, Neovim, etc.); changes made by Photo Story’s own Save are excluded
 - **Live text + image preview** — typed text and photos rendered in sequence so you can see how captions relate to photos before publishing
 - **Hugo frontmatter auto-generation** — title, date (with time and timezone offset), categories, tags, and series written automatically at Save time
@@ -58,7 +57,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 ## Photo Curation
 
 - **Add photos to an existing post** — select photos from events, choose a post, and edit it with image links appended while preserving existing metadata
-- **iPad remote curation** — use a private Tailscale connection to browse events from the Mac Photos library, select photos, and create or edit shared post drafts
+- **Remote curation** — use a private Tailscale connection to browse events from the Mac Photos library, select photos, and create or edit shared post drafts
 - **Photo Curation Workspace** — open a vacation photo folder with `⌘K`; photos are auto-grouped into timed events using centroid-anchored spatio-temporal clustering (90-minute temporal gap, 500-metre movement from the event center, or 4-hour event span triggers a new event)
 - **Capture-local date filtering** — Photos-library date ranges prefer original/base asset resources and match the capture-local day shown in curation, using separated EXIF offsets, subsecond EXIF fields, inline EXIF offsets, GPS-derived timezones from PhotoKit or original metadata, manual UTC offsets for no-GPS/no-timezone Photos when selected, camera-local EXIF time when GPS is absent, or Photos' own date when EXIF is missing so previous-day and next-day timezone offsets do not leak into the selected day
 - **Curation metadata diagnostics** — the curation sidebar follows the selected event and shows the Photos resource, parsed EXIF timestamp, timezone, selected date range, computed capture day, and final filter decision used for that scan row, making Photos-library metadata mismatches visible without leaving the app
@@ -100,7 +99,6 @@ description: Full feature list for Photo Story — a native macOS app for creati
 - **EXIF timezone preservation** — curation and drag-and-drop imports share the same parser for `OffsetTimeOriginal`, `SubSecTimeOriginal`, and inline EXIF timezone offsets; curation prefers original/base Photos resources, shows date-filter diagnostics for ambiguous Photos-library rows, uses original metadata GPS when PhotoKit omits location, supports manual UTC offsets for no-GPS/no-timezone Photos, trusts camera-local EXIF time when GPS is absent, and falls back to Photos' own date when EXIF is missing or GPS-assumed EXIF conflicts with Photos
 - **Non-EXIF date fallback** — screenshots and downloaded images get their date from `PHAsset.creationDate` (Photos access required), file creation date, or today
 - **Sort by filename** — photos dropped in the same session are sorted by filename ascending, preserving capture sequence
-- **Duplicate photo prevention** — the same filename dropped twice is silently ignored
 - **Import progress overlay** — frosted-glass overlay with `x / y` counter and progress bar during photo import
 - **Photo strip in editor** — horizontal thumbnail strip above the markdown editor; shows all photos in the current post at a glance
 - **Add photos while editing** — drag more photos onto the editor window or click the `+` button to open a file picker; new refs appended to the body without overwriting edits
@@ -126,7 +124,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 - **Tags field** — same chip UI as categories; written to `tags:` frontmatter
 - **Scan Posts** — scans all `.md` files in the content directory and collects every `categories:` and `series:` value
 - **Auto-scan** — background scan every 30 minutes while the app is running; toggle per profile in Settings
-- **Taxonomy manager** — Settings → General → Manage…; aggregates all categories, tags, and series across the site with post counts; rename a term or merge two terms into one with bulk frontmatter rewriting across all affected files
+- **Taxonomy manager** — Settings → Blog → Manage…; aggregates all categories, tags, and series across the site with post counts; rename a term or merge two terms into one with bulk frontmatter rewriting across all affected files
 
 ---
 
@@ -152,6 +150,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 
 - **`⌘N` — New Post** — start a blank text post from the welcome screen
 - **`⌘B` — Browse Posts** — open the post list from the welcome screen
+- **`⌘Delete` — Delete from Photos** — submit the selected screenshots to Photos from the Mac OCR browser
 - **`⌘S` — Save** — save the current post (available in the editor)
 - **Check for Updates** — Photo Story menu bar item; shows a popup with update status and a Download button when a new version is available
 

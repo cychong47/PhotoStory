@@ -32,7 +32,7 @@ flowchart LR
 | Share extension | Receives shared media and exchanges pending data with the app through a shared container | `FolioShareExtension/`, `Shared/Constants.swift` |
 | Build and distribution | XcodeGen project definition and GitHub Actions release workflow | `project.yml`, `.github/workflows/build.yml` |
 
-The Xcode project and scheme retain the internal name `Photolog`. The packaged app is `PhotoStory.app`, its main executable is `PhotoStoryApp`, and the companion command is `photostory`. The app's bundle ID is `com.photostory.app`; shared settings use `group.com.photostory.app`. `IdentityMigration` handles older identifiers and drafts. The legacy group entitlement supports migration; don't remove it without assessing existing installations.
+The Xcode project and scheme retain the internal name `Photolog`. The packaged app is `PhotoStory.app`, its main executable is `PhotoStoryApp`, and the companion command is `photostory`. The app's bundle ID is `com.photostory.app`; shared settings use `group.com.photostory.app`. `IdentityMigration` handles older identifiers and drafts. Migration checks the legacy group preferences file for profiles before falling back to the legacy defaults suite. It copies missing keys and preserves existing values. The legacy group entitlement supports migration; don't remove it without assessing existing installations.
 
 ## Main data flows
 
@@ -40,16 +40,24 @@ The Xcode project and scheme retain the internal name `Photolog`. The packaged a
 
 1. The native or remote user chooses a date range. The app reads authorized image assets from Photos and obtains timestamps and location metadata.
 2. `CurationStore` uses metadata and `ClusteringEngine` to form suggested events. See [clustering-algorithm.md](clustering-algorithm.md) for the algorithm.
-3. Selected photos are exported using the active blog profile's image settings. A new draft, or an existing post with appended image references, opens in the native editor. Web-created drafts are shared with the native editor.
-4. `PostDraftStore` persists draft snapshots. The editor saves Markdown and images to the profile's Hugo directories; optional Git automation can commit and push changes.
+3. Mac and web curation both use `CurationStore.mergeEvents`. The authenticated browser route `POST /api/events/merge` accepts event IDs, a name, and a `selectAll` flag. A stale ID rejects the whole merge. The [clustering guide](clustering-algorithm.md) describes ordering and selection.
+4. Export writes selected images to the active Hugo profile. A new draft gets one section per selected event. Adding to an existing post appends image references to the body and preserves the original metadata unless the user edits it.
+5. `PostDraftStore` persists draft snapshots. Browser tabs share one remote scan and can edit shared drafts. The Mac editor handles the final post save and optional Git commit and push.
 
-The browser can browse events, select photos and edit shared drafts; final post saving and publishing are performed in the Mac app. A remote curation session uses shared server-side state rather than an independent photo library in the browser.
+### Import and save boundaries
+
+- `Shared/MediaStaging.swift` assigns distinct filenames to colliding imports from Finder, the picker, and the Share extension. `ExportedPhoto.isStaged` distinguishes pending files from references to published media.
+- `PhotoExporter` handles image processing for both curation and editor saves. It writes a temporary file before installing the result. Curation chooses an available name. The editor can reuse identical output and rejects a different file at the same destination.
+- Date edits update staged export names and links without moving source files. Saving edits exports new attachments. Reset tracks newly created files separately from reused media.
+- `MarkdownGenerator` creates a new post without overwriting an existing path. Explicit edits and subsequent saves of the same preview can update that file.
 
 ### Screenshot OCR
 
 The screenshot browser filters Photos assets to screenshots in the selected date range. Apple Vision recognizes the current image data on the Mac. Users may preview/edit recognized text or save directly; each successful save creates `OCR <original filename>.md` in the active profile's content folder and adds the asset to the `OCR` Photos album. Existing notes are not overwritten. A photo preview and zoom are independent of OCR.
 
 The comparison option also sends the selected image to a separately running PaddleOCR-VL `/layout-parsing` endpoint configured in Settings. The service is not bundled or started by Photo Story. The browser calls the Mac's authenticated OCR endpoints; it does not run OCR itself. See [operations.md](operations.md) for prerequisites and failure handling.
+
+The Mac browser reads `ocrThumbnailSize` from app preferences. Its temporary zoom is view state. Both affect thumbnails only. The separate **Delete from Photos** action checks the captured selection, resolves the assets again, and verifies each is a deletable screenshot before submitting one PhotoKit change request. Only a successful request removes items from the grid. The remote API exposes no screenshot deletion route.
 
 ### Remote access and authentication
 
@@ -72,6 +80,7 @@ The running app writes access and session state into an owner-only application-s
 
 ## Further reading
 
+- [User workflows](ux-paths.md)
 - [Development and testing](development.md)
 - [Operations and troubleshooting](operations.md)
 - [Security and data handling](security.md)
