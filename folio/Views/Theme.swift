@@ -55,6 +55,8 @@ enum Theme {
         static let brandSize: CGFloat = 56
         static let symbolSize: CGFloat = 28
         static let iconBox: CGFloat = 46
+        static let mergeWidth: CGFloat = 480
+        static let mergeHeight: CGFloat = 460
         static let dateWidth: CGFloat = 100
         static let ocrThumbnailSize: Double = 200
         static let ocrThumbnailRange: ClosedRange<Double> = 80...240

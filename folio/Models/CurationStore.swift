@@ -374,6 +374,33 @@ class CurationStore: ObservableObject {
         isRenaming = true
     }
 
+    /// Replace complete events in this scan only. Never merge a partial set after a rescan.
+    @discardableResult
+    func mergeEvents(ids: Set<UUID>, name: String, selectAllPhotos: Bool = false) -> EventCluster? {
+        guard !isExporting, !isIngesting, ids.count >= 2 else { return nil }
+        let sources = clusters.filter { ids.contains($0.id) }
+        guard sources.count == ids.count else { return nil }
+        var photos = sources.flatMap(\.assets)
+            .map { (asset: $0, time: $0.displaySortDate) }
+            .sorted { $0.time < $1.time }
+            .map(\.asset)
+        guard let first = photos.first, let last = photos.last else { return nil }
+        if selectAllPhotos {
+            for index in photos.indices { photos[index].isSelected = true }
+        }
+        let title = name.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        let merged = EventCluster(name: title.isEmpty ? "Merged Event" : title,
+                                  assets: photos, startDate: first.timestamp, endDate: last.timestamp)
+        // The navigator is already chronological. Keep the earliest source's slot.
+        guard let index = clusters.firstIndex(where: { ids.contains($0.id) }) else { return nil }
+        var updated = clusters.filter { !ids.contains($0.id) }
+        updated.insert(merged, at: index)
+        clusters = updated
+        selectedClusterIndex = index
+        focusedAssetIndex = 0
+        return merged
+    }
+
     func applySplit(at clusterIndex: Int, temporalThreshold: TimeInterval, spatialThreshold: Double, mode: SplitMode) {
         guard clusters.indices.contains(clusterIndex) else { return }
         let original = clusters[clusterIndex]

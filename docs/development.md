@@ -10,6 +10,8 @@ The project instructions require the XcodeGen binary at `/tmp/xcodegen_bin/xcode
 /tmp/xcodegen_bin/xcodegen/bin/xcodegen generate
 xcodebuild test -scheme Photolog -destination platform=macOS \
   -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO
+node tests/remote-web-availability.test.js
+node tests/remote-event-merge.test.js
 bash tests/companion-cli-update.test.sh
 ```
 

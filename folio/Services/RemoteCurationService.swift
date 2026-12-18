@@ -196,6 +196,21 @@ final class RemoteCurationService: ObservableObject {
                  "photos": cluster.assets.map { ["id": $0.id.uuidString, "filename": $0.filename, "selected": $0.isSelected] as [String: Any] }]
             }
             reply(json(["events": events, "busy": busy, "authorization": curation.lastAuthStatus]))
+        case ("POST", "/api/events/merge"):
+            guard !busy else { reply(.text(409, "A scan or export is already running")); return }
+            guard let raw = input["ids"] as? [String], let name = input["name"] as? String,
+                  let selectAll = input["selectAll"] as? Bool else {
+                reply(.text(400, "Invalid merge request")); return
+            }
+            let ids = Set(raw.compactMap(UUID.init(uuidString:)))
+            guard ids.count == raw.count, ids.count >= 2 else {
+                reply(.text(400, "Choose at least two different events.")); return
+            }
+            guard let event = curation.mergeEvents(ids: ids, name: name, selectAllPhotos: selectAll) else {
+                reply(.text(409, "Events changed. Refresh the event list and try again.")); return
+            }
+            publishRuntimeState()
+            reply(json(["id": event.id.uuidString, "name": event.name]))
         case ("POST", "/api/scan"):
             guard !busy else { reply(.text(409, "A scan or export is already running")); return }
             let formatter = DateFormatter()

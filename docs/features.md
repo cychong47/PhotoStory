@@ -71,6 +71,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 - **Curation filename visibility** — each curation thumbnail shows the source filename so large selections can be verified without opening every photo preview
 - **Curation filename stability** — curation thumbnails use filenames captured during ingestion instead of querying Photos resources during SwiftUI rendering
 - **Spacebar curation selection** — press Space in the curation grid or preview window to select or unselect the focused photo while reviewing an event
+- **Merge Events** — combine two or more events on Mac or web, name the result, and create a post with one chronological group of photos.
 - **Posts from multiple events** — select photos across events, see the total in the action bar, and clear all event selections at once
 - **Event rename** — double-click or use the Rename button to give events meaningful names (e.g. "Sunrise hike")
 - **Create posts from curation** — exports selected photos across events to the configured static images directory, opens a separate editor with event sections in date order, uses the first selected event's displayed capture-local day for the post filename, and keeps curation open

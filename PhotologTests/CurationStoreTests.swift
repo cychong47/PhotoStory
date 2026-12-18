@@ -4,6 +4,30 @@ import XCTest
 
 final class CurationStoreTests: XCTestCase {
     @MainActor
+    func testMergeNonAdjacentEventsPreservesSelectionsAndRejectsStaleIDs() throws {
+        let store = CurationStore()
+        let events = (0..<4).map { index -> EventCluster in
+            let time = Date(timeIntervalSince1970: Double(index * 100))
+            let asset = CurationAsset(timestamp: time, pixelSize: .zero, isSelected: index != 2)
+            return EventCluster(name: "Event \(index)", assets: [asset], startDate: time, endDate: time)
+        }
+        store.clusters = events
+        store.selectedClusterIndex = 3
+        XCTAssertNil(store.mergeEvents(ids: [events[0].id], name: "Single"))
+        XCTAssertNil(store.mergeEvents(ids: [events[0].id, events[2].id, UUID()], name: "Stale"))
+        XCTAssertEqual(store.clusters.map(\.id), events.map(\.id))
+        let merged = try XCTUnwrap(store.mergeEvents(ids: [events[3].id, events[0].id, events[2].id], name: "  Weekend  "))
+        XCTAssertEqual(merged.name, "Weekend")
+        XCTAssertEqual(merged.assets.map(\.id), [0, 2, 3].map { events[$0].assets[0].id })
+        XCTAssertEqual(merged.assets.map(\.isSelected), [true, false, true])
+        XCTAssertEqual(merged.startDate, events[0].startDate)
+        XCTAssertEqual(merged.endDate, events[3].endDate)
+        XCTAssertEqual(store.clusters.map(\.id), [merged.id, events[1].id])
+        XCTAssertEqual(store.activeCluster?.id, merged.id)
+        XCTAssertEqual(store.totalSelectedCount, 3)
+    }
+
+    @MainActor
     func testPostExportIncludesSelectionsFromMultipleEvents() async throws {
         let directory = URL(fileURLWithPath: "/tmp", isDirectory: true).appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

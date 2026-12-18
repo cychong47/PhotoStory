@@ -360,6 +360,8 @@ struct PhotoCurationView: View {
 private struct EventNavigatorPanel: View {
     @ObservedObject var store: CurationStore
 
+    @State private var showingMerge = false
+
     private var activeDiagnostic: String? {
         if let cluster = store.activeCluster,
            let diagnostic = cluster.assets.sorted(by: { $0.timestamp < $1.timestamp }).first?.curationDiagnostic {
@@ -370,12 +372,23 @@ private struct EventNavigatorPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            List(store.clusters.indices, id: \.self, selection: Binding(
-                get: { store.selectedClusterIndex },
-                set: { store.selectedClusterIndex = $0 ?? 0 }
-            )) { idx in
-                EventRow(cluster: store.clusters[idx])
-                    .tag(idx)
+            Button { showingMerge = true } label: {
+                Label("Merge Events…", systemImage: "rectangle.stack.badge.plus")
+                    .frame(maxWidth: .infinity)
+            }
+            .disabled(store.clusters.count < 2 || store.isExporting || store.isIngesting)
+            .padding(Theme.Layout.gap)
+            .sheet(isPresented: $showingMerge) { MergeEventsSheet(store: store) }
+
+            List(store.clusters, selection: Binding<UUID?>(
+                get: { store.activeCluster?.id },
+                set: { id in
+                    if let index = store.clusters.firstIndex(where: { $0.id == id }) {
+                        store.selectedClusterIndex = index
+                    }
+                }
+            )) { event in
+                EventRow(cluster: event).tag(event.id)
             }
             .listStyle(.sidebar)
 
@@ -395,6 +408,62 @@ private struct EventNavigatorPanel: View {
             }
         }
         .background(Theme.panel)
+    }
+}
+
+private struct MergeEventsSheet: View {
+    @ObservedObject var store: CurationStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var chosen: Set<UUID>
+    @State private var name = ""
+    @State private var selectAllPhotos = false
+    @State private var failed = false
+
+    init(store: CurationStore) {
+        self.store = store
+        _chosen = State(initialValue: Set([store.activeCluster?.id].compactMap { $0 }))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Layout.gap) {
+            Text("Merge Events").font(.title2.weight(.semibold))
+            Text("Combine two or more events for this scan. Your photo selections are kept.")
+                .foregroundStyle(.secondary)
+            TextField("Merged Event", text: $name).accessibilityLabel("Event name")
+            List(store.clusters) { event in
+                Toggle(isOn: Binding(get: { chosen.contains(event.id) }, set: { checked in
+                    if checked { chosen.insert(event.id) } else { chosen.remove(event.id) }
+                })) {
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(event.name).font(.headline).lineLimit(1)
+                            Text(event.displayDateText()).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Text("\(event.selectedCount) of \(event.totalCount) selected")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .toggleStyle(.checkbox)
+                .padding(.vertical, Theme.Layout.small)
+            }
+            Toggle("Select all photos in the merged event", isOn: $selectAllPhotos)
+            if failed { Text("Events changed. Close this window and try again.").foregroundStyle(.red) }
+            HStack {
+                Text("\(chosen.count) events selected").foregroundStyle(.secondary)
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Merge Events") {
+                    if store.mergeEvents(ids: chosen, name: name, selectAllPhotos: selectAllPhotos) != nil {
+                        dismiss()
+                    } else { failed = true }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(chosen.count < 2 || store.isExporting || store.isIngesting)
+            }
+        }
+        .padding(Theme.Layout.inset)
+        .frame(width: Theme.Layout.mergeWidth, height: Theme.Layout.mergeHeight)
     }
 }
 
@@ -644,7 +713,7 @@ private struct CurationGridPanel: View {
         .onChange(of: splitMode) { _ in if isSplitting { updateSplitAssignments() } }
         .onChange(of: splitTemporalMinutes) { _ in if isSplitting { updateSplitAssignments() } }
         .onChange(of: splitSpatialMeters) { _ in if isSplitting { updateSplitAssignments() } }
-        .onChange(of: store.selectedClusterIndex) { _ in
+        .onChange(of: store.activeCluster?.id) { _ in
             isSplitting = false
             splitAssignments = [:]
             store.setFocusedAssetIndex(0)

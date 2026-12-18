@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.88
+- Merge Events on Mac and web — combine two or more events under one heading in capture order, keeping current photo selections or selecting all photos in the merged event.
+
 ### v1.21.87
 - Mac OCR settings — choose a default thumbnail size from 80 to 240 points, reset to 200, and zoom temporarily while browsing.
 

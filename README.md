@@ -74,6 +74,7 @@ For contributors and operators: [Architecture](docs/architecture.md) · [Develop
 - **Street-level curation locations** — GPS photo labels prefer landmarks, street names, neighborhoods, city, and state when Apple reverse geocoding provides them
 - **Photos-only curation export** — `⌘E` exports selected event photos without creating a post, applying blog resize/EXIF settings and prompting for a blog only when configured resize caps differ
 - **Spacebar curation selection** — press Space in the curation grid or preview window to select or unselect the focused photo
+- **Merge Events** — combine two or more events on Mac or web, name the result, and create a post with one chronological group of photos.
 - **Posts from multiple events** — select photos in several events and create one post; the action bar shows the total and can clear all selections
 - **Capture-local event ordering** — curation clusters and displays event photo ranges with the same capture-local time order shown in the UI
 - **Stable Photos date picker** — the Photos-library date range window keeps no-location timezone controls visible so helper text is not hidden behind an expanding Advanced section
@@ -128,6 +129,15 @@ Drag photos from **Photos.app** or **Finder** and drop them onto the app window.
 - A progress bar is shown during import.
 
 ---
+
+### Combine events into one post
+
+1. Open **Curate Photos** on Mac or scan photos under **Find events** on the web.
+2. Choose **Merge Events…** and check two or more events. They can be on different days. Enter a name for the heading or leave it as **Merged Event**.
+3. Keep your existing photo selections or check **Select all photos in the merged event**. Click **Merge Events**.
+4. Review the selected photos and choose **Create Post** on Mac or **Create draft from selected photos** on the web. The merged group uses the earliest photo’s date. Selections in other events remain included as separate sections.
+
+Merging only changes the current scan. Scanning again rebuilds the original event groups. To keep separate headings in a single post, select photos across events and skip merging.
 
 ### Add curated photos to an existing post
 
