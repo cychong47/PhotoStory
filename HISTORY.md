@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.91
+- Blog profile recovery — retry legacy profile migration when the completion flag exists but the new app-group settings still have no profiles.
+
 ### v1.21.90
 - Mac Settings — align Blog, OCR, Remote, and Updates at the top with shared section headings, field labels, and help text. Move System, Light, and Dark to the toolbar beside Settings.
 - Welcome screen — put Curate Photos first, center OCR Screenshots, and give the Photo Story title more space above the action row.

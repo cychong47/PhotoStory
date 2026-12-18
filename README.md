@@ -30,7 +30,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 - **Welcome action launcher** — the start window presents five icon-and-label actions in a single row, including screenshot OCR
 - **Compact welcome window** — the start window opens shorter around the large action tiles while work modes keep a roomier editor-sized minimum
 - **Welcome window size restoration** — returning to or relaunching the welcome screen restores a compact size that still leaves room for the Photos access banner
-- **Photo Story branding** — app bundle, executable, CLI, settings identity, and release archive use the Photo Story name
+- **Photo Story identity migration** — app bundle, executable, CLI, settings identity, and release archive use the Photo Story name; profile migration retries if the destination settings were missing after an earlier interrupted migration
 - **Video file support** — drag `.mp4`, `.mov`, or `.webm` files from Finder; inserts a Hugo `{{< video >}}` shortcode and copies the file to the static directory on save
 - **EXIF date prefix** — filenames derived from `DateTimeOriginal` (e.g. `2026-03-05-IMG_1234.jpg`)
 - **EXIF timezone preservation** — photo curation and drag-and-drop import share the same EXIF parser for separated offsets, subsecond fields, and inline timezone offsets; curation prefers original/base Photos resources, shows selected-event timestamp and date-filter diagnostics, uses original metadata GPS as a fallback when PhotoKit omits location, trusts camera-local EXIF time when GPS is absent, supports a manual UTC offset for no-GPS/no-timezone Photos, and falls back to Photos' own date only when EXIF is missing or GPS-assumed EXIF conflicts with Photos

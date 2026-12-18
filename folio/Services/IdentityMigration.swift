@@ -3,10 +3,18 @@ import Foundation
 enum IdentityMigration {
     static func perform() {
         let defaults = UserDefaults.standard
-        guard !defaults.bool(forKey: "photoStoryIdentityMigrated") else { return }
+        let appGroup = UserDefaults(suiteName: Constants.appGroupID)
+        let profilesExist = appGroup?.data(forKey: Constants.UserDefaultsKeys.blogProfiles) != nil
+        // A prior launch could set the completion flag before the app-group profile
+        // copy succeeded. Retry the profile migration whenever the destination is empty.
+        guard !defaults.bool(forKey: "photoStoryIdentityMigrated") || !profilesExist else { return }
         if let old = defaults.persistentDomain(forName: "com.folio.app") { copyDefaults(old, to: defaults) }
-        if let old = legacySharedDefaults(), let target = UserDefaults(suiteName: Constants.appGroupID) {
-            copyDefaults(old, to: target)
+        if !profilesExist, let old = legacySharedDefaults(), let appGroup {
+            copyDefaults(old, to: appGroup)
+            guard appGroup.data(forKey: Constants.UserDefaultsKeys.blogProfiles) != nil else {
+                NSLog("[PhotoStory] Legacy profile migration did not populate the app-group settings.")
+                return
+            }
         }
         let fm = FileManager.default
         if let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
