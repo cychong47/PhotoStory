@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.92
+- Welcome screen — enlarge the action icons and reduce their label size by one point.
+
 ### v1.21.91
 - Blog profile recovery — retry legacy profile migration when the completion flag exists but the new app-group settings still have no profiles.
 

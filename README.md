@@ -27,7 +27,7 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 - **Remote curation** — access the running Mac app over Tailscale to browse photo events, select photos, and create and edit shared drafts
 
 - **Drag & drop from Photos.app or Finder** — uses `NSFilePromiseReceiver` to handle Photos.app drags
-- **Welcome action launcher** — the start window presents five icon-and-label actions in a single row, including screenshot OCR
+- **Welcome action launcher** — the start window presents five actions in a single row with larger icons and compact labels, including screenshot OCR
 - **Compact welcome window** — the start window opens shorter around the large action tiles while work modes keep a roomier editor-sized minimum
 - **Welcome window size restoration** — returning to or relaunching the welcome screen restores a compact size that still leaves room for the Photos access banner
 - **Photo Story identity migration** — app bundle, executable, CLI, settings identity, and release archive use the Photo Story name; profile migration retries if the destination settings were missing after an earlier interrupted migration

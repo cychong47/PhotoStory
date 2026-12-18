@@ -35,7 +35,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 - **Companion CLI** — run the bundled `photostory` executable to retrieve the access code, inspect versions and session statistics, and update the Mac app or standalone CLI; app updates wait for a normal quit and retain remote-service settings
 - **Reliable app updates** — release downloads from the PhotoStory repository distinguish the Mac app from the companion CLI and validate the archive before installation; Release Notes opens the renamed Pages site
 - **Settings shortcuts and remote sharing** — open Settings from the main and curation toolbars, and copy the access code, setup command, and Tailscale address for the `/photostory/` interface
-- **Welcome action launcher** — the start window presents five icon-and-label actions, including screenshot OCR, in a single row
+- **Welcome action launcher** — the start window presents five actions in a single row with larger icons and compact labels, including screenshot OCR
 - **Compact welcome window** — the start window opens shorter around the large action tiles while editor, browse, and curation modes keep a roomier working minimum
 - **Welcome window size restoration** — returning to or relaunching the welcome screen restores a compact size that still leaves room for the Photos access banner
 - **Post list view** — "Browse Posts" opens a full list of every `.md` file in the content directory, sorted by date descending; each row shows title, date, series, categories, and a Draft badge; select any post to re-edit it in a separate editor window while the browse list stays open

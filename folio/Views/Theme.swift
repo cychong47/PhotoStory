@@ -65,8 +65,8 @@ enum Theme {
         static let actionWidth: CGFloat = 724
         static let brandGap: CGFloat = 44
         static let brandSize: CGFloat = 56
-        static let symbolSize: CGFloat = 28
-        static let iconBox: CGFloat = 46
+        static let symbolSize: CGFloat = 34
+        static let iconBox: CGFloat = 52
         static let mergeWidth: CGFloat = 480
         static let mergeHeight: CGFloat = 460
         static let dateWidth: CGFloat = 100

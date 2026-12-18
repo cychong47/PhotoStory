@@ -171,7 +171,7 @@ private struct ActionFace: View {
                 .frame(width: Theme.Layout.iconBox, height: Theme.Layout.iconBox)
                 .background(tint.opacity(0.11), in: Circle())
                 .accessibilityHidden(true)
-            Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.9)
+            Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.9)
         }
         .frame(maxWidth: .infinity)
         .frame(height: Theme.Layout.actionHeight)
