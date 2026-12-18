@@ -17,6 +17,18 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 <!-- AUTO-GENERATED below this line — edit HISTORY.md instead -->
 
+### v1.21.88
+
+- Merge Events on Mac and web — combine two or more events under one heading in capture order, keeping current photo selections or selecting all photos in the merged event.
+
+---
+
+### v1.21.87
+
+- Mac OCR settings — choose a default thumbnail size from 80 to 240 points, reset to 200, and zoom temporarily while browsing.
+
+---
+
 ### v1.21.86
 
 - Mac OCR browser — increase the default screenshot thumbnail size from 140 to 200 points while keeping the 80–240 point slider range.
