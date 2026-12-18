@@ -16,6 +16,7 @@ For contributors and operators: [Architecture](docs/architecture.md) · [Develop
 
 - **Mac navigation** — five welcome actions in one row, a dedicated photo drop area, and consistent navigation in Browse Posts and OCR Screenshots
 - **Delete screenshots from Photos** — use the trash button or ⌘Delete in the Mac OCR browser to send the selected batch directly to Photos
+- **OCR thumbnails** — the Mac screenshot browser opens at 200 points and lets you adjust the size from 80 to 240 points
 - **OCR batch controls** — track the selection count, clear the selection, preview text, or save directly from the fixed action bar
 
 - **Web favicon** — the remote interface displays the Photo Story photo-book icon in browser tabs

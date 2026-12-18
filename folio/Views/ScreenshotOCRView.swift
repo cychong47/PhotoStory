@@ -12,7 +12,7 @@ struct ScreenshotOCRView: View {
     @State private var endDate = Date()
     @State private var assets: [PHAsset] = []
     @State private var selected: Set<String> = []
-    @State private var thumbnailSize: Double = 140
+    @State private var thumbnailSize = Theme.Layout.ocrThumbnailSize
     @State private var model = "Apple Vision"
     @State private var showUnavailable = false
     @State private var busy = false

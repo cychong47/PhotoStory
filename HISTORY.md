@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.86
+- Mac OCR browser — increase the default screenshot thumbnail size from 140 to 200 points while keeping the 80–240 point slider range.
+
 ### v1.21.85
 - Mac OCR browser — send selected screenshots to Photos in one deletion request without a second confirmation dialog from Photo Story.
 

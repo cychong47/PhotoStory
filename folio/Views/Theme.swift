@@ -56,6 +56,7 @@ enum Theme {
         static let symbolSize: CGFloat = 28
         static let iconBox: CGFloat = 46
         static let dateWidth: CGFloat = 100
+        static let ocrThumbnailSize: Double = 200
         static let zoomWidth: CGFloat = 112
         static let statusHeight: CGFloat = 74
     }
