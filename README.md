@@ -16,7 +16,7 @@ For contributors and operators: [Architecture](docs/architecture.md) · [Develop
 
 - **Mac navigation** — five welcome actions in one row, a dedicated photo drop area, and consistent navigation in Browse Posts and OCR Screenshots
 - **Delete screenshots from Photos** — use the trash button or ⌘Delete in the Mac OCR browser to send the selected batch directly to Photos
-- **OCR thumbnails** — the Mac screenshot browser opens at 200 points and lets you adjust the size from 80 to 240 points
+- **OCR thumbnails** — choose the Mac browser’s default size in Settings → OCR and adjust zoom temporarily while browsing
 - **OCR batch controls** — track the selection count, clear the selection, preview text, or save directly from the fixed action bar
 
 - **Web favicon** — the remote interface displays the Photo Story photo-book icon in browser tabs
@@ -186,7 +186,7 @@ Choose a date range, scan, select photos from one or more events, and create a d
 
 ### Screenshot OCR
 
-Choose **OCR Screenshots** on the main screen, navigate the date range, and select screenshots. On Mac, use **Clear** to deselect all screenshots. Double-click a screenshot to view its full-resolution current image and use the zoom slider to read detail. Choose **Preview OCR** to review and edit the recognized text before saving, or **Save Without Preview** to write notes immediately. The web interface offers the same text-preview options; save each preview separately. Each note is saved in the active blog's content folder as `OCR <original filename>.md`, and successfully saved screenshots are added to the Photos album **OCR**. Previewing alone creates no files or album entries. Existing notes are never overwritten. Photos access is required, including iCloud access for screenshots stored in iCloud. Set the date window from one to twelve months in Settings → OCR; the arrows shift it by one month. Thumbnail size affects the display only.
+Choose **OCR Screenshots** on the main screen, navigate the date range, and select screenshots. On Mac, use **Clear** to deselect all screenshots. Double-click a screenshot to view its full-resolution current image and use the zoom slider to read detail. Choose **Preview OCR** to review and edit the recognized text before saving, or **Save Without Preview** to write notes immediately. The web interface offers the same text-preview options; save each preview separately. Each note is saved in the active blog's content folder as `OCR <original filename>.md`, and successfully saved screenshots are added to the Photos album **OCR**. Previewing alone creates no files or album entries. Existing notes are never overwritten. Photos access is required, including iCloud access for screenshots stored in iCloud. Set the date window from one to twelve months in Settings → OCR; the arrows shift it by one month. In **Settings → OCR → Default thumbnail size**, choose 80–240 points or click **Reset** to restore 200 points. Changing the setting updates the open browser. The browser’s zoom slider only affects the current session and leaves OCR resolution unchanged.
 
 **Delete from Photos (Mac only)** — check your selection, then click the trash button or press ⌘Delete. Photo Story sends one batch to Photos and leaves confirmation to macOS. This deletes the originals from the Photos library, including devices synced with iCloud Photos. You can recover them from Recently Deleted for 30 days. Saved Markdown notes stay in place. Use **Clear** to deselect screenshots without deleting them. Saving OCR notes never triggers deletion.
 

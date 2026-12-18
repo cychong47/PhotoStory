@@ -36,11 +36,24 @@ struct SettingsView: View {
 
 private struct OCRSettingsTab: View {
     @AppStorage("ocrWindowMonths") private var months = 1
+    @AppStorage(Constants.UserDefaultsKeys.ocrThumbnailSize) private var defaultThumbnailSize = Theme.Layout.ocrThumbnailSize
     @AppStorage("paddleOCRURL") private var paddleURL = "http://127.0.0.1:8080/layout-parsing"
 
     var body: some View {
         Form {
             Stepper("Screenshot window: \(months) month\(months == 1 ? "" : "s")", value: $months, in: 1...12)
+            HStack {
+                Slider(value: $defaultThumbnailSize, in: Theme.Layout.ocrThumbnailRange, step: 1) {
+                    Text("Default thumbnail size")
+                }
+                Text("\(defaultThumbnailSize, specifier: "%.0f") pt")
+                    .monospacedDigit().fixedSize()
+                Button("Reset") { defaultThumbnailSize = Theme.Layout.ocrThumbnailSize }
+                    .help("Restore the default thumbnail size of 200 points")
+                    .disabled(defaultThumbnailSize == Theme.Layout.ocrThumbnailSize)
+            }
+            Text("The browser zoom slider changes the size for the current session only.")
+                .font(.caption).foregroundStyle(.secondary)
             TextField("PaddleOCR layout-parsing URL", text: $paddleURL)
             Text("Comparison sends selected screenshots to this PaddleOCR-VL service.").foregroundStyle(.secondary)
         }

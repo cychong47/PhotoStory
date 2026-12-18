@@ -4,6 +4,9 @@
 
 ## Released
 
+### v1.21.87
+- Mac OCR settings — choose a default thumbnail size from 80 to 240 points, reset to 200, and zoom temporarily while browsing.
+
 ### v1.21.86
 - Mac OCR browser — increase the default screenshot thumbnail size from 140 to 200 points while keeping the 80–240 point slider range.
 

@@ -13,6 +13,7 @@ enum Constants {
     enum UserDefaultsKeys {
         static let blogProfiles = "blogProfiles"
         static let selectedProfileID = "selectedProfileID"
+        static let ocrThumbnailSize = "ocrThumbnailSize"
         static let appTheme = "appTheme"
         static let lastSeenVersion = "lastSeenVersion"
         static let recentPhotoBrowseRanges = "recentPhotoBrowseRanges"

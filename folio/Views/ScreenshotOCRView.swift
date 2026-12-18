@@ -12,7 +12,13 @@ struct ScreenshotOCRView: View {
     @State private var endDate = Date()
     @State private var assets: [PHAsset] = []
     @State private var selected: Set<String> = []
-    @State private var thumbnailSize = Theme.Layout.ocrThumbnailSize
+    @AppStorage(Constants.UserDefaultsKeys.ocrThumbnailSize) private var defaultThumbnailSize = Theme.Layout.ocrThumbnailSize
+    @State private var thumbnailAdjustment: Double?
+
+    private var thumbnailSize: Double {
+        Theme.Layout.thumbnailSize(preference: defaultThumbnailSize, adjustment: thumbnailAdjustment)
+    }
+
     @State private var model = "Apple Vision"
     @State private var showUnavailable = false
     @State private var busy = false
@@ -50,7 +56,8 @@ struct ScreenshotOCRView: View {
                 .help("Next month").accessibilityLabel("Next month")
             Spacer()
             Image(systemName: "minus.magnifyingglass").accessibilityHidden(true)
-            Slider(value: $thumbnailSize, in: 80...240)
+            Slider(value: Binding(get: { thumbnailSize }, set: { thumbnailAdjustment = $0 }),
+                   in: Theme.Layout.ocrThumbnailRange)
                 .frame(width: Theme.Layout.zoomWidth)
                 .accessibilityLabel("Thumbnail size")
             Image(systemName: "plus.magnifyingglass").accessibilityHidden(true)
@@ -172,6 +179,7 @@ struct ScreenshotOCRView: View {
         }
         .background(Theme.background)
         .task { await load() }
+        .onChange(of: defaultThumbnailSize) { _ in thumbnailAdjustment = nil }
         .onChange(of: windowMonths) { _ in Task { await load() } }
         .onChange(of: model) { value in if value == "OCR Model" { showUnavailable = true } }
         .alert("Not implemented yet", isPresented: $showUnavailable) {

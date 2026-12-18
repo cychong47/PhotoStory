@@ -2,6 +2,14 @@ import XCTest
 @testable import Photolog
 
 final class ScreenshotOCRTests: XCTestCase {
+    func testThumbnailPreferenceAndTemporaryZoom() {
+        XCTAssertEqual(Theme.Layout.ocrThumbnailSize, 200)
+        XCTAssertEqual(Theme.Layout.thumbnailSize(preference: 170, adjustment: nil), 170)
+        XCTAssertEqual(Theme.Layout.thumbnailSize(preference: 170, adjustment: 215), 215)
+        XCTAssertEqual(Theme.Layout.thumbnailSize(preference: 0, adjustment: nil), 80)
+        XCTAssertEqual(Theme.Layout.thumbnailSize(preference: 300, adjustment: nil), 240)
+    }
+
     func testMissingContentDirectoryReportsTheFolderAndDoesNotCreateIt() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         XCTAssertThrowsError(try ScreenshotOCRDocument.write(text: "Text", filename: "IMG.PNG", date: Date(), directory: directory)) { error in

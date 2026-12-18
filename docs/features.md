@@ -20,7 +20,7 @@ description: Full feature list for Photo Story — a native macOS app for creati
 - Browse and select screenshots by date and convert them into Markdown notes with on-device Apple Vision; converted images are added to an OCR album.
 - Preview and edit OCR text before saving, or save immediately, in the Mac and web interfaces.
 - OCR saving reports a missing blog content folder with its path and settings location.
-- Mac OCR thumbnails start at 200 points. Adjust them from 80 to 240 points without affecting OCR or preview resolution.
+- Choose a default thumbnail size in Settings → OCR on Mac (80–240 points, initially 200). The browser slider adjusts zoom temporarily without changing the saved default or OCR resolution.
 - Double-click an OCR screenshot thumbnail on Mac to preview its full-resolution current image and zoom in.
 - Compare Apple Vision and a configured PaddleOCR-VL service side by side on Mac and web; browse and convert screenshots remotely.
 

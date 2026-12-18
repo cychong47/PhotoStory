@@ -57,6 +57,14 @@ enum Theme {
         static let iconBox: CGFloat = 46
         static let dateWidth: CGFloat = 100
         static let ocrThumbnailSize: Double = 200
+        static let ocrThumbnailRange: ClosedRange<Double> = 80...240
+
+        static func thumbnailSize(preference: Double, adjustment: Double?) -> Double {
+            let size = adjustment ?? preference
+            guard size.isFinite else { return ocrThumbnailSize }
+            return min(ocrThumbnailRange.upperBound, max(ocrThumbnailRange.lowerBound, size))
+        }
+
         static let zoomWidth: CGFloat = 112
         static let statusHeight: CGFloat = 74
     }
