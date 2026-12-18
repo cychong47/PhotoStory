@@ -17,6 +17,13 @@ Drag photos from Photos.app or Finder, write a post in the split-view editor, an
 
 <!-- AUTO-GENERATED below this line — edit HISTORY.md instead -->
 
+### v1.21.90
+
+- Mac Settings — align Blog, OCR, Remote, and Updates at the top with shared section headings, field labels, and help text. Move System, Light, and Dark to the toolbar beside Settings.
+- Welcome screen — put Curate Photos first, center OCR Screenshots, and give the Photo Story title more space above the action row.
+
+---
+
 ### v1.21.89
 
 - Mac app icon — replace the old blue H in Finder and the Dock with the transparent photo book used on the welcome screen and web interface.
